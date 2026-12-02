@@ -8,6 +8,11 @@ ESP32-S3-Touch-AMOLED-1.75C board running Meta's open-source
 (Apache-2.0). The stock web-flasher firmware is text-only; this repo
 holds our builds and, going forward, real feature work on top of the SDK.
 
+> **A note on anthropomorphizing AI:** People worry, reasonably, about
+> AI assistants pretending to be people. So we didn't make this one
+> more human. We doggified it. The assistant on this gadget is Freddy,
+> a dog: he wags, he grins, he fetches answers. Good boy, not a person.
+
 ## Board
 
 - Waveshare ESP32-S3-Touch-AMOLED-1.75C
