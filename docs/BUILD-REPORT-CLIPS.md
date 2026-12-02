@@ -1,0 +1,65 @@
+# Build report: Freddy animation clips edition (2026-12-02)
+
+Everything in BUILD-REPORT-VOICE-AVATAR-WATCH.md, plus Freddy's real
+animation clips embedded in the firmware.
+
+## Output
+
+- `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin`,
+  3,543,040 bytes (app partition is 0x400000), SHA-256
+  `70269d5909da9149c705f92ed0c82654921fbde490f53016f9b257937058b112`
+- Verified in the binary: the clip pack's `MAVPK01` header is present,
+  and the generated sdkconfig carries all four feature flags
+  (REALTIME_VOICE, AVATAR_SYNC, POCKET_WATCH, AVATAR_ANIMATIONS) with
+  an empty SDK token.
+
+## The clips
+
+Source: Fabio's live Muse avatar animation MP4s (480x480, 24 fps,
+8 s), the same state clips the phone avatar plays. Mapped to the
+gadget's six clip kinds:
+
+| Gadget kind | Source clip |
+| --- | --- |
+| idle | idle |
+| waking | idle |
+| working | working |
+| waiting_for_subagents | working |
+| making_something | making_something |
+| milestone_level_up | milestone_level_up |
+
+Converted with the SDK's own tool:
+
+```sh
+python3 tools/muse/avatar_clips.py convert \
+  --directory clips-src --output clips/freddy-clips.mavpack \
+  --unbound --edge 240 --fps 16 --crf 24 \
+  --clips idle waking working making_something waiting_for_subagents milestone_level_up
+```
+
+Pack: 940,940 bytes (firmware cap is 1 MiB), 240x240 at 16 fps.
+The pack and its MP4 sources are build inputs kept out of git; the
+sources regenerate from the avatar, and the pack rebuilds from them
+with the command above. Talking, listening, petting, error, and off
+have no clips by design; those states keep the personal image.
+
+## Build
+
+Same command as the watch build, with
+`config/sdkconfig.animations-fragment` appended to
+SDKCONFIG_DEFAULTS. The fragment sets
+`CONFIG_MUSE_AVATAR_ANIMATIONS=y` and
+`CONFIG_MUSE_AVATAR_ANIMATIONS_PACK` to the pack's absolute path.
+
+Build note: the first attempt was interrupted mid-compile by a VM
+restart, which left one corrupt object inside libfreetype.a
+(`psaux.c.obj: file format not recognized` at ldgen). Deleting that
+component's build output and rebuilding fixed it; the shipped binary
+is from the clean run.
+
+## Flash
+
+The web flasher's "Freddy clips edition" button
+(https://fabioc-aloha.github.io/muse-gadget-mods/flasher/), app-only,
+choose "do not erase". Fabio's call (2026-12-02): Freddy can be a
+gadget celebrity, so this build is published like the others.

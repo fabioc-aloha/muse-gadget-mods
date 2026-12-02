@@ -1,0 +1,11 @@
+# Avatar animation clips (feature: Freddy clips from the Muse avatar).
+# CONFIG_MUSE_AVATAR_ANIMATIONS_PACK embeds a clip pack built by
+# tools/muse/avatar_clips.py convert --unbound from the avatar's MP4
+# state clips (idle, waking, working, making_something,
+# waiting_for_subagents, milestone_level_up). The path is absolute and
+# local to the build machine; the pack itself is kept out of git (see
+# .gitignore) as a build input. Fabio's call (2026-12-02): Freddy can
+# be a gadget celebrity, so builds with the pack embedded are published
+# like the others.
+CONFIG_MUSE_AVATAR_ANIMATIONS=y
+CONFIG_MUSE_AVATAR_ANIMATIONS_PACK="/home/hatch/workspace/muse-gadget-mods/clips/freddy-clips.mavpack"
