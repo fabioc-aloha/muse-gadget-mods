@@ -1,7 +1,7 @@
 {
   "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
   "name": "Muse Gadget Mods - Freddy clips edition",
-  "version": "2026.12.2.6",
+  "version": "2026.12.2.7",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -9,7 +9,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "../firmware/muse-gadget-voice-avatar-watch-clips-175c.bin?v=2026.12.2.6",
+          "path": "../firmware/muse-gadget-voice-avatar-watch-clips-175c.bin?v=2026.12.2.7",
           "offset": 131072
         }
       ]

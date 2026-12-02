@@ -2847,6 +2847,13 @@ static bool update_sleep(void)
                 target = s_preview_brightness;
             }
         }
+#if MUSE_POCKET_WATCH
+        /* The pocket watch is a night-stand face: while it is up the
+         * panel runs at 50% brightness (muse-gadget-mods). */
+        if (muse_watchface_shown()) {
+            target = 50;
+        }
+#endif
         apply_brightness(target);
     }
     return s_dark;

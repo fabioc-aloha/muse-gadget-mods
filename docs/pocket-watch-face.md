@@ -52,6 +52,14 @@ builds the analog face there.
 - The desktop simulator compiles `muse_ui.c`, so the face is verified
   there (screenshot) before any flash.
 
+## Dimmed to 50% while up, 2026-12-02 (builds 2026.12.2.7)
+
+At full brightness the idle face is too bright for a desk. In
+`muse_ui.c`'s brightness composition (`update_sleep`), while
+`muse_watchface_shown()` the panel target is 50%, overriding the
+user's setting for as long as the watch is up; the frame after it
+dismisses, the normal brightness is back. No setting is written.
+
 ## Caseless dial, 2026-12-02 (builds 2026.12.2.6)
 
 At the owner's word the drawn brass case, crown and bow are gone:
