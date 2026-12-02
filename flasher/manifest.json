@@ -9,7 +9,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "../firmware/muse-gadget-voice-watch-175c.bin",
+          "path": "../firmware/muse-gadget-voice-watch-175c.bin?v=2026.12.2.6",
           "offset": 131072
         }
       ]
