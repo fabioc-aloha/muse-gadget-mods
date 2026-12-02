@@ -108,3 +108,15 @@ window for a built-in pack; and the pack itself rebuilt slim
 (edge 192, 348,150 bytes, SHA-256 `8bfdec50…`). Clips firmware
 2026.12.2.10, SHA-256 `116dea13…`; the Standard edition is
 unchanged at 2026.12.2.9.
+
+## Settings reset added, 2026-12-02 (clips 2026.12.2.11)
+
+Supersedes the last line above: both editions then gained the
+settings-only reset (feature 002 in `features/settings-reset/`),
+Standard as 2026.12.2.10 (SHA-256 `f9b6c640…`) and the clips
+edition as 2026.12.2.11 (SHA-256 `f11c411f…`). The clips-specific
+content is identical to 2026.12.2.10 (same slim pack, verified
+embedded byte-for-byte). As of this writing, on-board confirmation
+that the clips play end to end is still pending the owner's next
+console run; the portrait remains unavailable on the service side
+and unrelated to these builds.

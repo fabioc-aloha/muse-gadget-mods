@@ -64,6 +64,10 @@ Both current editions install from the browser, no command line:
    watch takes the face after the idle delay (30 seconds by
    default); its on/off, delay, and dim level are the gadget's own
    Settings → Display → Pocket watch controls.
+6. The same page has a **Reset settings to defaults** button: it
+   talks to the gadget over USB and returns every setting to its
+   default while keeping the Muse pairing, SDK token, Wi-Fi, and
+   passcode (feature 002, needs the current builds).
 
 **First time, or fully erased gadget?** This flasher is an updater:
 it preserves the SDK token already on the gadget, but it cannot put

@@ -56,7 +56,10 @@ were found and fixed on hardware (below).
   - `esp32/components/muse/muse_settings.c` /
     `muse_settings.h`: the three settings (NVS keys `watch_on`,
     `watch_idle`, `watch_dim`) with getters, setters, and the
-    `MUSE_SETTING_WATCH` change notice.
+    `MUSE_SETTING_WATCH` change notice. These two files are shared
+    with feature 002 (settings-only reset), whose additions they
+    also carry; the same files live in that feature's
+    `sdk-changes/` too.
   - `esp32/components/muse/muse_settings_ui.c`: the Display →
     Pocket watch section (switch, Show after choices, Dim to
     slider).
