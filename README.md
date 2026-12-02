@@ -1,0 +1,61 @@
+# Muse Gadget Mods
+
+Custom firmware work for Fabio's DIY Muse gadget: a Waveshare
+ESP32-S3-Touch-AMOLED-1.75C board running Meta's open-source
+[Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk)
+(Apache-2.0). The stock web-flasher firmware is text-only; this repo
+holds our builds and, going forward, real feature work on top of the SDK.
+
+## Board
+
+- Waveshare ESP32-S3-Touch-AMOLED-1.75C
+- Toolchain: ESP-IDF v6.0.3, target esp32s3
+- App images flash at `0x20000` (ota_0, 4 MB). App-only flashes preserve
+  the SDK token, Wi-Fi, and pairing stored in NVS.
+
+## Current builds (2026-11-21)
+
+| File | Features | Size | SHA-256 |
+| --- | --- | --- | --- |
+| `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
+| `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
+
+No SDK token is baked into either image. Full build commands, config
+verification, and flash instructions are in `docs/`.
+
+Flash (Windows, app only):
+
+```bat
+python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after hard-reset write-flash 0x20000 muse-gadget-voice-avatar-175c.bin
+```
+
+## What we know about the avatar (researched 2026-12-02)
+
+- Avatar **sync** ("My Muse" source) is stills-only by design: the
+  firmware's WebP loader rejects animated files and caps images at
+  512 KiB (upstream issue #514).
+- **Avatar animations** are a separate upstream feature
+  (`CONFIG_MUSE_AVATAR_ANIMATIONS=y`, loaded after avatar sync): the
+  board plays converted clips of the phone avatar (idle, waking,
+  working, making something, waiting, level-up) via
+  `esp32/tools/muse/avatar_clips.py`. Clips do not cover talking,
+  listening, petting, error, or off states.
+- The **built-in avatar** is a procedural pixel-art renderer
+  (`muse_pixel.c`) with an animation for every state. Upstream's
+  `tools/muse/avatar.py` + `AVATAR_RECIPE.md` let a Muse redraw that
+  renderer as a custom character, with GIF previews per animation.
+
+## Roadmap
+
+- Rebuild on current upstream SDK with voice + avatar sync + avatar
+  animations, and test clip playback on the 1.75C.
+- Custom animated Freddy avatar (procedural route).
+- Feature work beyond config flags: this repo is the home for it.
+
+## Layout
+
+- `firmware/` built app images
+- `config/` sdkconfig fragments (the actual deltas vs upstream)
+- `docs/` build reports
+
+Upstream SDK: https://github.com/facebookincubator/muse-gadget-sdk
