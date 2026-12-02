@@ -2849,9 +2849,10 @@ static bool update_sleep(void)
         }
 #if MUSE_POCKET_WATCH
         /* The pocket watch is a screen saver: while it is up the
-         * panel runs at 30% brightness (muse-gadget-mods). */
+         * panel runs at the Display > Pocket watch > Dim to level
+         * (muse-gadget-mods). */
         if (muse_watchface_shown()) {
-            target = 30;
+            target = muse_settings_watch_dim();
         }
 #endif
         apply_brightness(target);

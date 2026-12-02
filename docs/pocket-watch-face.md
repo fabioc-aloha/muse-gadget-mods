@@ -52,6 +52,19 @@ builds the analog face there.
 - The desktop simulator compiles `muse_ui.c`, so the face is verified
   there (screenshot) before any flash.
 
+## Settings page controls, 2026-12-02 (builds 2026.12.2.9)
+
+The watch's controls are now on the gadget itself, Settings →
+Display → **Pocket watch**: a **Watch face** on/off switch,
+**Show after** (30 s / 1 min / 2 min / 5 min), and a **Dim to**
+slider (10–90% in 10% steps). Values live in the settings store
+(NVS keys `watch_on`, `watch_idle`, `watch_dim`; defaults on /
+30 s / 30%), so they survive reboots and app-only flashes, and
+the watch and the brightness composition read them live. The
+Kconfig idle option is retired as the control (the fragment no
+longer sets it; the settings default rules). The simulator's
+settings sweep (53 tests) passes with the new section.
+
 ## Dimmed while up, 2026-12-02 (builds 2026.12.2.7, level set in .8)
 
 At full brightness the idle face is too bright for a desk. In

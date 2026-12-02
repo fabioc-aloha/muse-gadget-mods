@@ -32,18 +32,13 @@
 
 #include "lvgl.h"
 #include "muse_clock.h"
+#include "muse_settings.h"
 #include "muse_state.h"
 
 #if defined(ESP_PLATFORM)
 #include "esp_heap_caps.h"
 #include "esp_netif_sntp.h"
 #include "muse_wifi.h"
-#endif
-
-#ifdef CONFIG_MUSE_POCKET_WATCH_IDLE_S
-#define IDLE_MS ((uint32_t)CONFIG_MUSE_POCKET_WATCH_IDLE_S * 1000u)
-#else
-#define IDLE_MS 30000u   /* the menu idle-close's 30 s, muse_ui.c */
 #endif
 
 #define COL_BACKDROP 0x171310
@@ -273,9 +268,11 @@ void muse_watchface_tick(bool face_up, bool locked)
      * poke; touch pokes it), the same one auto-sleep trusts. LVGL's
      * inactivity timer did not track real input on the 1.75C panel,
      * so keyed on it the watch never engaged on hardware
-     * (muse-gadget-mods fix, 2026-12-02). */
+     * (muse-gadget-mods fix, 2026-12-02). The on/off and the delay
+     * are the Display settings (muse_settings). */
     bool want = face_up && !locked && !muse_state_asleep() &&
-                muse_state_idle_secs() * 1000.0f >= (float)IDLE_MS;
+                muse_settings_watch_on() &&
+                muse_state_idle_secs() >= (float)muse_settings_watch_idle_s();
     struct tm tm;
     if (want && !muse_clock_local(&tm)) want = false;
     if (!want) {

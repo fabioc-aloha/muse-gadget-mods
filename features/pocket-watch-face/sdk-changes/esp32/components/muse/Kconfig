@@ -39,17 +39,11 @@ menu "Muse"
         help
             An analog pocket watch face drawn over the face page after
             a stretch with no touch or press, dismissed by the next
-            one. The time is muse_clock's (set by the phone); before
-            the phone has synced, the face never appears. Auto-sleep
-            still applies over it.
-
-    config MUSE_POCKET_WATCH_IDLE_S
-        int "Pocket watch idle delay (seconds)"
-        depends on MUSE_POCKET_WATCH
-        default 30
-        range 5 600
-        help
-            Idle seconds before the pocket watch face appears.
+            one (muse-gadget-mods). On/off, the idle delay and the
+            dim level are Settings > Display > Pocket watch. The
+            watch feeds muse_clock itself by SNTP (the Wi-Fi build
+            never receives the phone's set_unix_time), and while it
+            is up auto-sleep is vetoed and the panel runs dimmed.
 
     config MUSE_AVATAR_ANIMATIONS
         bool "Experimental phone-avatar clip playback"

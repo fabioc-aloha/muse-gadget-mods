@@ -1,3 +1,4 @@
 # Pocket watch idle face (feature 001) — see docs/pocket-watch-face.md
+# On/off, idle delay and dim level are runtime settings on the
+# gadget (Settings > Display > Pocket watch), not build options.
 CONFIG_MUSE_POCKET_WATCH=y
-CONFIG_MUSE_POCKET_WATCH_IDLE_S=30
