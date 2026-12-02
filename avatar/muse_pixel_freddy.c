@@ -636,17 +636,22 @@ static void draw_avatar(const avatar_t *j, const limb_t arms[2], const limb_t fe
         limb_setup(&arms[i], 2.9f, 5.2f, &arm_q[i]);
         limb_setup(&feet[i], 4.4f, 2.6f, &foot_q[i]);
     }
-    /* Ears stand behind the head; the tail behind the body. */
+    /* Ears stand behind the head; the tail behind the body. Freddy's
+     * ears are huge, upright and pointed, splayed a little outward;
+     * the taper in the shading loop gives them their points. His tail
+     * rides high behind his back. */
     limb_t ears[2] = {
-        { j->cx - j->a * 0.66f, j->cy - j->b * 0.92f + j->ear_dy, 0.30f + j->ear_ang },
-        { j->cx + j->a * 0.66f, j->cy - j->b * 0.92f + j->ear_dy, -0.30f - j->ear_ang },
+        { j->cx - j->a * 0.66f, j->cy - j->b * 0.95f + j->ear_dy, 0.30f + j->ear_ang },
+        { j->cx + j->a * 0.66f, j->cy - j->b * 0.95f + j->ear_dy, -0.30f - j->ear_ang },
     };
-    limb_t tail = { j->cx + j->a * 1.02f, j->cy + j->b * 0.60f, j->tail_ang };
-    limb_q_t ear_q[2], tail_q;
+    limb_t tail = { j->cx + j->a * 0.98f, j->cy - j->b * 0.45f, -1.0f + j->tail_ang };
+    limb_t snout = { j->fx, j->fy + j->fb * 0.35f, 0.0f };
+    limb_q_t ear_q[2], tail_q, snout_q;
     for (int i = 0; i < 2; i++) {
-        limb_setup(&ears[i], 3.6f, 9.5f, &ear_q[i]);
+        limb_setup(&ears[i], 5.6f, 12.5f, &ear_q[i]);
     }
-    limb_setup(&tail, 5.6f, 2.6f, &tail_q);
+    limb_setup(&tail, 6.5f, 2.8f, &tail_q);
+    limb_setup(&snout, 8.0f, 5.0f, &snout_q);
     /* Only rows/columns that can hold the avatar are shaded. */
     int x0 = (int)(j->cx - j->a * 1.1f - 8), x1 = (int)(j->cx + j->a * 1.1f + 8);
     int y0 = (int)(j->cy - j->b - 14), y1 = (int)(j->cy + j->b + 5);
@@ -681,6 +686,7 @@ static void draw_avatar(const avatar_t *j, const limb_t arms[2], const limb_t fe
         int32_t fy = y * ONE + ONE / 2;
         bool arm_row[2], foot_row[2], ear_row[2];
         bool tail_row = abs(fy - tail_q.y) <= tail_q.r;
+        bool snout_row = abs(fy - snout_q.y) <= snout_q.r;
         for (int i = 0; i < 2; i++) {
             arm_row[i] = abs(fy - arm_q[i].y) <= arm_q[i].r;
             foot_row[i] = abs(fy - foot_q[i].y) <= foot_q[i].r;
@@ -701,6 +707,19 @@ static void draw_avatar(const avatar_t *j, const limb_t arms[2], const limb_t fe
                 }
             }
             if (arm) {
+                continue;
+            }
+
+            /* The snout sits in front of the face and body. */
+            if (snout_row && in_limb(&snout_q, fx, fy, &lx, &ly)) {
+                s_mask[y * W + x] = M_FACE;
+                uint8_t c = C_SKIN;
+                if (ly > QF(0.55f)) {
+                    c = C_SKIND;
+                } else if (abs(lx) < QF(0.5f) && ly < -QF(0.2f)) {
+                    c = C_SKINL;
+                }
+                px(x, y, c);
                 continue;
             }
 
@@ -734,11 +753,14 @@ static void draw_avatar(const avatar_t *j, const limb_t arms[2], const limb_t fe
                 } else {
                     s_mask[y * W + x] = M_BODY;
                     uint8_t fc = fur((ux * QF(0.95f)) >> Q, (uy * QF(0.95f)) >> Q, x, y, ox, oy);
-                    /* The black cap: a shallow dome on top of the head. */
-                    int32_t cap_v = -QF(0.52f) - ((abs(ux) * QF(0.18f)) >> Q);
-                    if (uy < cap_v) {
+                    /* The dark saddle shows from the front only as a
+                     * shallow cap on the very top of the head, plus
+                     * Freddy's little forehead stripe at its center. */
+                    int32_t cap_v = -QF(0.80f) - ((abs(ux) * QF(0.10f)) >> Q);
+                    bool stripe = abs(ux) < QF(0.07f) && uy > -QF(0.80f) && uy < -QF(0.58f);
+                    if (uy < cap_v || stripe) {
                         px(x, y, fc == C_BH ? C_OUT2 : fc == C_BL ? C_CAP : fc == C_BM ? C_CAPD : C_OUT);
-                    } else if (uy > QF(0.50f) && uy < QF(0.68f)) {
+                    } else if (uy > QF(0.42f) && uy < QF(0.60f)) {
                         /* The bandana across the neck, just under the muzzle. */
                         px(x, y, fc == C_BD ? C_MOUTH : C_BAND);
                     } else if (ff < QF(1.75f) && (ff < QF(1.3f) || b < ((QF(1.75f) - ff) * QF(1.4f)) >> Q)) {
@@ -764,18 +786,22 @@ static void draw_avatar(const avatar_t *j, const limb_t arms[2], const limb_t fe
 
             /* Ears and tail sit behind everything else. */
             for (int e = 0; e < 2; e++) {
-                if (ear_row[e] && in_limb(&ear_q[e], fx, fy, &lx, &ly)) {
-                    s_mask[y * W + x] = M_EAR;
-                    uint8_t fc = fur((lx * QF(0.85f)) >> Q, (ly * QF(0.8f)) >> Q, x, y, ox, oy);
-                    if (ly < -QF(0.45f)) {
-                        px(x, y, fc == C_BH || fc == C_BL ? C_CAP : C_CAPD);   /* dark tips */
-                    } else if (abs(lx) < QF(0.42f) && ly > -QF(0.35f)) {
-                        px(x, y, C_SKIN);   /* the inner ear */
-                    } else {
-                        px(x, y, fc);
-                    }
-                    break;
+                if (!ear_row[e] || !in_limb(&ear_q[e], fx, fy, &lx, &ly)) {
+                    continue;
                 }
+                /* Tapered to a point at the tip. */
+                int32_t taper = ly < 0 ? ONE - ((-ly * QF(0.38f)) >> Q) : ONE;
+                if (abs(lx) > taper) {
+                    continue;
+                }
+                s_mask[y * W + x] = M_EAR;
+                /* Freddy's ears are dark outside, pale in the cup. */
+                if (abs(lx) < QF(0.30f) && ly > -QF(0.05f)) {
+                    px(x, y, C_SKIN);   /* the inner ear */
+                } else {
+                    px(x, y, ly < -QF(0.55f) ? C_CAPD : C_CAP);
+                }
+                break;
             }
             if (s_mask[y * W + x]) {
                 continue;
@@ -833,15 +859,19 @@ static void draw_avatar(const avatar_t *j, const limb_t arms[2], const limb_t fe
         }
     }
 
-    /* The white earbuds, seated low at the ear openings. */
+    /* The bandana's point, hanging at the front of the neck band. */
+    static const char *const KNOT[] = { "#####", ".###.", "..#.." };
+    stamp(KNOT, 3, iround(j->cx) - 2, iround(j->cy + j->b * 0.60f), C_BAND, C_BAND);
+
+    /* The white earbuds, seated at the ear openings: the sides of
+     * the head, just under the ears. */
     for (int e = 0; e < 2; e++) {
-        int bx = iround(j->cx + (e ? 1 : -1) * j->a * 0.62f) + (e ? 1 : -2);
-        int by = iround(j->cy - j->b * 0.36f + j->ear_dy);
+        int bx = iround(j->cx + (e ? 1 : -1) * j->a * 0.88f) + (e ? 0 : -1);
+        int by = iround(j->cy - j->b * 0.08f + j->ear_dy);
         px(bx, by, C_WHITE);
         px(bx + 1, by, C_WHITE);
         px(bx, by + 1, C_WHITE);
         px(bx + 1, by + 1, C_SKINL);
-        px(bx, by + 2, C_WHITE);
     }
 }
 
@@ -873,10 +903,10 @@ static void draw_eye(float ex, float ey, float openness, eye_style_t style, floa
         return;
     }
 
-    static const char *const BEAD[] = { ".##.", "#o##", "####", ".##." };
-    static const char *const BIG[] = { ".##.", "#o##", "#o##", "####", ".##." };
+    static const char *const BEAD[] = { ".###.", "#o###", "#####", "#####", ".###." };
+    static const char *const BIG[] = { ".###.", "#o###", "#o###", "#####", "#####", ".###." };
     const char *const *rows = style == EYES_WIDE ? BIG : BEAD;
-    int n = style == EYES_WIDE ? 5 : 4;
+    int n = style == EYES_WIDE ? 6 : 5;
     /* Lids close from the top: skip the upper rows as openness drops. */
     int skip = iround((1 - openness) * (n - 1));
     stamp(rows + skip, n - skip, cx - 2, cy - 2 + skip, C_IRIS, skip ? C_IRIS : C_SHINE);
@@ -938,12 +968,24 @@ static void draw_mouth(int x, int y, mouth_t m, float open)
         break;
     }
     case MOUTH_GRIN: {
-        /* Freddy's grin is the wide one. */
-        static const char *const S[] = { "##.....##", ".#######.", "..#####.." };
-        stamp(S, 3, x - 4, y, C_MOUTH, C_MOUTH);
+        /* Freddy's grin: wide open, teeth on top, tongue below, the
+         * corners pulled up and back across the whole muzzle. */
+        px(x - 5, y, C_MOUTH);
+        px(x + 5, y, C_MOUTH);
+        px(x - 5, y + 1, C_MOUTH);
+        px(x + 5, y + 1, C_MOUTH);
+        for (int dx = -4; dx <= 4; dx++) {
+            px(x + dx, y + 1, C_WHITE);   /* the teeth */
+            px(x + dx, y + 2, C_MOUTH);   /* the open mouth */
+        }
+        for (int dx = -1; dx <= 1; dx++) {
+            px(x + dx, y + 2, C_TONGUE);
+        }
+        px(x - 2, y + 3, C_MOUTH);
         px(x - 1, y + 3, C_TONGUE);
         px(x, y + 3, C_TONGUE);
         px(x + 1, y + 3, C_TONGUE);
+        px(x + 2, y + 3, C_MOUTH);
         break;
     }
     case MOUTH_FLAT: {
@@ -1192,14 +1234,14 @@ void muse_pixel_render(const muse_pose_t *p)
 
     float breathe = sinf(t * breathe_rate + 1.0f) * 0.03f;
     avatar_t j;
-    j.a = 17.0f * (1 + breathe) * (2.0f - squash) + level * 0.8f;
-    j.b = 21.5f * (1 - breathe) * squash;
+    j.a = 18.5f * (1 + breathe) * (2.0f - squash) + level * 0.8f;
+    j.b = 19.5f * (1 - breathe) * squash;
     j.cx = 32.0f + lean;
     j.cy = 56.5f - j.b + bob * 0.5f - hop;   /* feet stay near the ground */
-    j.fa = j.a * 0.54f;
-    j.fb = 7.6f * squash;
+    j.fa = j.a * 0.48f;
+    j.fb = 6.4f * squash;
     j.fx = j.cx + lean * 0.3f;
-    j.fy = j.cy + j.b * 0.12f + bob * 0.3f;
+    j.fy = j.cy + j.b * 0.10f + bob * 0.3f;
     if (mode == MUSE_MODE_SPEAKING) j.fy += speech.nod * .8f;
 
     /* Ears and tail: perked to listen, drooped when down, and the tail
@@ -1328,11 +1370,11 @@ void muse_pixel_render(const muse_pose_t *p)
     draw_avatar(&j, arms, feet);
 
     /* ---- face ---- */
-    float eye_y = j.cy - j.b * 0.20f;
-    float eye_dx = j.fa * 0.48f;
+    float eye_y = j.cy - j.b * 0.16f;
+    float eye_dx = j.a * 0.30f;
     eye_style_t style = EYES_NORMAL;
     float open = 1.0f - blink;
-    mouth_t mouth = MOUTH_SMILE;
+    mouth_t mouth = MOUTH_GRIN;   /* Freddy's resting face is the grin */
     float mouth_open = 0;
 
     switch (mode) {
@@ -1406,10 +1448,10 @@ void muse_pixel_render(const muse_pose_t *p)
     draw_blush(iround(j.fx - j.fa * 0.72f), iround(eye_y + 2), blush);
     draw_blush(iround(j.fx + j.fa * 0.72f), iround(eye_y + 2), blush);
 
-    /* The nose, mid-muzzle, and the mouth under it. */
+    /* The nose on the snout, and the mouth under it. */
     static const char *const NOSE[] = { ".###.", "#####", ".#.#." };
-    stamp(NOSE, 3, iround(j.fx) - 2, iround(j.fy + j.fb * 0.05f), C_IRIS, C_IRIS);
-    draw_mouth(iround(j.fx), iround(j.fy + j.fb * 0.55f), mouth, mouth_open);
+    stamp(NOSE, 3, iround(j.fx) - 2, iround(j.fy + j.fb * 0.18f), C_IRIS, C_IRIS);
+    draw_mouth(iround(j.fx), iround(j.fy + j.fb * 0.56f), mouth, mouth_open);
 
     /* ---- foreground ---- */
     draw_sparkles(p, j.cx, j.cy, true, spk_speed, spk_count);

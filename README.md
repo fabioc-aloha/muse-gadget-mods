@@ -62,6 +62,10 @@ python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --afte
   cream muzzle, red bandana, white earbuds, wagging tail.
   `avatar/muse_pixel_freddy.c`, previews in `avatar/previews/`.
 
+  ![Freddy idle animation](avatar/previews/idle.gif)
+
+  ![Freddy in all nine states](avatar/previews/all-states.png)
+
   ![Freddy on the face page in the SDK simulator](assets/screenshot-freddy-face.png)
 
   (Simulator shot: the digital clock above Freddy is drawn by the
