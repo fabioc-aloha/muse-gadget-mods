@@ -90,3 +90,21 @@ above. The owner's portrait syncs (the service returns his avatar,
 and the gadget caches the still), so the clip player has both its
 paths: the sync binding and the built-in-pack self-bind. On-board
 clip playback is under test by the owner now.
+
+## Memory gates and the latch, 2026-12-02 (builds 2026.12.2.10)
+
+Supersedes the pack statement above: the embedded pack is no
+longer the 941 KB one. Console diagnosis on the board
+(`>avatar.motion`) showed the player bound, `coverage` 63 (a load
+had succeeded once), then `failed: true` latched with zero frames
+decoded. The gadget's steady free PSRAM is ~1.3 MB (its own
+heartbeat), while upstream's load gate wants pack + 1 MiB reserve
+free and the decoder gate wants reserve + 768 KiB: the 941 KB
+pack could pass neither in steady state. Fixes, all in
+`muse_avatar_motion.c` (see the regenerated
+`features/avatar-clips-builtin/builtin-pack-binding.patch`):
+RESERVE 1 MiB → 512 KiB; a latched failure clears on the retry
+window for a built-in pack; and the pack itself rebuilt slim
+(edge 192, 348,150 bytes, SHA-256 `8bfdec50…`). Clips firmware
+2026.12.2.10, SHA-256 `116dea13…`; the Standard edition is
+unchanged at 2026.12.2.9.

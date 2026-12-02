@@ -1,6 +1,20 @@
---- /tmp/orig-motion/muse-gadget-sdk-main/esp32/components/muse/muse_avatar_motion.c	2026-12-01 12:49:20.000000000 -0500
-+++ sdk/esp32/components/muse/muse_avatar_motion.c	2026-12-02 07:35:24.942461121 -0500
-@@ -256,6 +256,16 @@
+--- /home/hatch/tmp-build/pristine/muse-gadget-sdk-main/esp32/components/muse/muse_avatar_motion.c	2026-12-01 12:49:20.000000000 -0500
++++ sdk/esp32/components/muse/muse_avatar_motion.c	2026-12-02 11:42:45.792935492 -0500
+@@ -29,7 +29,12 @@
+ 
+ #define PACK_FILE "/files/.muse-avatar-v1/motion.dat"
+ #define PACK_TMP "/files/.muse-avatar-v1/motion.tmp"
+-#define RESERVE (1024*1024)
++/* The pack copy and the decoder keep this much PSRAM free for the
++ * voice/UI while they allocate. 1 MiB upstream; 512 KiB here: the
++ * gadget's steady free PSRAM is ~1.3 MB and a built-in pack near the
++ * 1 MiB cap could never load under the upstream margin (the
++ * 2026-12-02 clips failure), while the slim built-in pack is ~350 KB. */
++#define RESERVE (512*1024)
+ typedef struct { muse_avatar_image_t view; unsigned refs; int clip; unsigned epoch; } frame_t;
+ static portMUX_TYPE s_guard=portMUX_INITIALIZER_UNLOCKED;
+ static uint8_t s_source[32],s_binding[32];
+@@ -256,7 +261,27 @@
      if(pose->mode==MUSE_MODE_IDLE && pose->happy<=0.01f && esp_timer_get_time()<atomic_load(&s_preview_until)) clip=(int)atomic_load(&s_preview);
      atomic_store(&s_want,clip);atomic_store(&s_last_ui,esp_timer_get_time());
      if(pose->mode==MUSE_MODE_LISTENING || pose->mode==MUSE_MODE_SPEAKING || pose->mode==MUSE_MODE_OFF || atomic_load(&s_installing))return;
@@ -15,5 +29,16 @@
 +    if(need_bind) { static const uint8_t zero_key[32]={0}; muse_avatar_motion_bind(zero_key,zero_key); }
 +#endif
      portENTER_CRITICAL(&s_guard);bool bound=s_bound;portEXIT_CRITICAL(&s_guard);
++#if defined(MUSE_AVATAR_BUILTIN_PACK)
++    /* A failed load latches in s_failed and the player never retries.
++     * For a pack linked into the app image (known-good bytes; the
++     * failure is usually a moment of memory pressure, not a bad pack),
++     * let the retry window clear the latch instead of leaving the
++     * player dead until the next enable toggle or re-pair. */
++    if (atomic_load(&s_failed) && esp_timer_get_time() >= atomic_load(&s_retry_after)) {
++        atomic_store(&s_failed, false);
++    }
++#endif
      if(bound && !atomic_load(&s_failed) && esp_timer_get_time()>=atomic_load(&s_retry_after)) {
          bool expected=false;
+         if(atomic_compare_exchange_strong(&s_running,&expected,true) &&

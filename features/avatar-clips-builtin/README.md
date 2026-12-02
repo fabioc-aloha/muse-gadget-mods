@@ -28,3 +28,23 @@ changed. The checks were reverted; the bind call is the fix.
 The player still requires the personal source, and the still image
 still comes only from sync; during listening and speaking the face
 falls back to the pixel renderer until a still has synced.
+
+## Two more patches in the same file (2026-12-02, builds 2026.12.2.10)
+
+The bind fix was necessary but not sufficient on the 1.75C; the
+console status (`>avatar.motion`) showed the player bound and the
+pack loaded once, then dead. Two memory facts from the board's own
+heartbeat and the player code:
+
+- The gadget's steady free PSRAM is ~1.3 MB. Upstream's `RESERVE`
+  is 1 MiB, and `load_pack()` requires pack size + reserve free;
+  the decoder start has a second gate at reserve + 768 KiB. A
+  941 KB pack (edge 240, CRF 24, near the format's 1 MiB cap)
+  could pass neither gate in steady state. The patch sets
+  `RESERVE` to 512 KiB, and the built-in pack is rebuilt slim
+  (348 KB), so both gates pass with margin.
+- A failed attempt latches `s_failed`, and the tick never starts
+  the player again until an enable toggle or re-pair. For a
+  built-in pack (known-good bytes; the failure is a moment of
+  memory pressure, not a bad pack), the patch lets the existing
+  retry window clear the latch so the player recovers on its own.
