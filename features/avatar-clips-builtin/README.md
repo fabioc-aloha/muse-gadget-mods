@@ -1,4 +1,4 @@
-# Built-in clip packs play without a sync binding
+# Built-in clip packs bind themselves
 
 Upstream's clip player only starts after the avatar sync sets a
 "binding", which happens when the Muse service returns an avatar
@@ -7,21 +7,23 @@ gadget's Avatar status shows "Unavailable"), nothing binds, and even
 a clip pack embedded in the firmware never plays: the face falls
 back to the built-in pixel avatar.
 
-A pack linked into the app image is the owner's own avatar, embedded
-on purpose. `builtin-pack-binding.patch` (against
-`components/muse/muse_avatar_motion.c` in the SDK) adds one helper,
-`bound_ok()`, used at the four places that consulted the binding:
+`builtin-pack-binding.patch` (against
+`components/muse/muse_avatar_motion.c` in the SDK) adds one block
+to `muse_avatar_motion_tick()`: when a pack is linked into the app
+image (`MUSE_AVATAR_BUILTIN_PACK`), the first tick binds it with
+zero keys, which `load_pack()` explicitly ignores for a built-in
+pack. That single call drives the whole upstream machine: the bind
+bumps the epoch, the epoch change is what makes the player task
+load the pack, and the loaded pack's clips play whenever the avatar
+source is "My Muse". Everything else is unmodified upstream code;
+synced packs keep their normal binding flow.
 
-- the player task's admission check (`keys()`),
-- the frame-currency check (`current()`),
-- the frame acquire gate (`muse_avatar_motion_acquire()`),
-- the player start condition in `muse_avatar_motion_tick()`.
-
-With `MUSE_AVATAR_BUILTIN_PACK` defined (the build does this when
-`CONFIG_MUSE_AVATAR_ANIMATIONS_PACK` is set), `bound_ok()` is true
-and the embedded pack plays as soon as the avatar source is set to
-"My Muse" on the gadget. Without the define, upstream behavior is
-unchanged: synced packs still require their binding.
+First attempt, for the record: an earlier version of this patch
+instead made the four binding *checks* return true for built-in
+packs. It compiled and shipped (firmware SHA-256 `e370aa30…`) but
+never loaded the pack on the device, because the player loads only
+when the epoch *changes*, and with no bind call the epoch never
+changed. The checks were reverted; the bind call is the fix.
 
 The player still requires the personal source, and the still image
 still comes only from sync; during listening and speaking the face

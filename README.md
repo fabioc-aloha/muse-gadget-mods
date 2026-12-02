@@ -27,7 +27,7 @@ holds our builds and, going forward, real feature work on top of the SDK.
 | `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
 | `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
 | `firmware/muse-gadget-voice-avatar-watch-175c.bin` | Voice + avatar sync + Freddy pixel avatar + pocket watch idle face (2026-12-02) | 2,560,000 | `f40b81bcb5014531b57ff10c611c69899939f94772f6c4bb23639c43b87d5516` |
-| `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | The same, plus Freddy's real animation clips embedded (all six states) and the built-in-pack binding patch, so the clips play without waiting for avatar sync (2026-12-02) | 3,543,040 | `e370aa30c907c4400c5b0a9dde54930dcb1819bb36689306af7081746f3981a0` |
+| `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | The same, plus Freddy's real animation clips embedded (all six states) and the built-in-pack binding patch, so the clips play without waiting for avatar sync (2026-12-02) | 3,543,040 | `e44165c61d5e07b4e3870d1ed77d1218ba45542364730e0a0bcd3c94257d61a3` |
 
 No SDK token is baked into either image. Full build commands, config
 verification, and flash instructions are in `docs/`.

@@ -1,49 +1,19 @@
 --- /tmp/orig-motion/muse-gadget-sdk-main/esp32/components/muse/muse_avatar_motion.c	2026-12-01 12:49:20.000000000 -0500
-+++ sdk/esp32/components/muse/muse_avatar_motion.c	2026-12-02 07:18:41.465468852 -0500
-@@ -64,15 +64,26 @@
- }
- static uint32_t s_revision=0x80000000u;
- 
-+/* Mod (muse-gadget-mods): a clip pack linked into the app image
-+ * (MUSE_AVATAR_BUILTIN_PACK) is the owner's own avatar, embedded on
-+ * purpose; it plays without waiting for a paired-VM binding. Synced
-+ * packs keep the upstream binding requirement. */
-+static bool bound_ok(void) {
-+#if defined(MUSE_AVATAR_BUILTIN_PACK)
-+    return true;
-+#else
-+    return s_bound;
-+#endif
-+}
- static bool keys(uint8_t source[32],uint8_t binding[32],unsigned *epoch) {
-     portENTER_CRITICAL(&s_guard);
--    bool ok=s_bound;
-+    bool ok=bound_ok();
-     if(ok) { memcpy(source,s_source,32);memcpy(binding,s_binding,32); }
-     *epoch=s_epoch;
-     portEXIT_CRITICAL(&s_guard);return ok;
- }
- static bool current(unsigned epoch) {
--    portENTER_CRITICAL(&s_guard);bool ok=s_bound && s_epoch==epoch;portEXIT_CRITICAL(&s_guard);
-+    portENTER_CRITICAL(&s_guard);bool ok=bound_ok() && s_epoch==epoch;portEXIT_CRITICAL(&s_guard);
-     return ok && atomic_load(&s_enabled) && muse_avatar_personal_allowed();
- }
- static void release_frame(const muse_avatar_image_t *view) {
-@@ -88,7 +99,7 @@
-     if(!muse_avatar_personal_allowed()) return NULL;
-     portENTER_CRITICAL(&s_guard);
-     frame_t *f=s_frame;
--    if(!s_bound || !atomic_load(&s_enabled) || !f || f->epoch!=s_epoch) f=NULL;
-+    if(!bound_ok() || !atomic_load(&s_enabled) || !f || f->epoch!=s_epoch) f=NULL;
-     if(f) f->refs++;
-     portEXIT_CRITICAL(&s_guard);return f?&f->view:NULL;
- }
-@@ -256,7 +267,7 @@
++++ sdk/esp32/components/muse/muse_avatar_motion.c	2026-12-02 07:35:24.942461121 -0500
+@@ -256,6 +256,16 @@
      if(pose->mode==MUSE_MODE_IDLE && pose->happy<=0.01f && esp_timer_get_time()<atomic_load(&s_preview_until)) clip=(int)atomic_load(&s_preview);
      atomic_store(&s_want,clip);atomic_store(&s_last_ui,esp_timer_get_time());
      if(pose->mode==MUSE_MODE_LISTENING || pose->mode==MUSE_MODE_SPEAKING || pose->mode==MUSE_MODE_OFF || atomic_load(&s_installing))return;
--    portENTER_CRITICAL(&s_guard);bool bound=s_bound;portEXIT_CRITICAL(&s_guard);
-+    portENTER_CRITICAL(&s_guard);bool bound=bound_ok();portEXIT_CRITICAL(&s_guard);
++#if defined(MUSE_AVATAR_BUILTIN_PACK)
++    /* Mod (muse-gadget-mods): a clip pack linked into the app image is
++     * the owner's own avatar, embedded on purpose. Bind it once with
++     * zero keys (load_pack ignores keys for a built-in pack) so the
++     * player loads it without waiting for avatar sync to bind first;
++     * the epoch bump in muse_avatar_motion_bind is what makes the
++     * player task load the pack. */
++    portENTER_CRITICAL(&s_guard);bool need_bind=!s_bound;portEXIT_CRITICAL(&s_guard);
++    if(need_bind) { static const uint8_t zero_key[32]={0}; muse_avatar_motion_bind(zero_key,zero_key); }
++#endif
+     portENTER_CRITICAL(&s_guard);bool bound=s_bound;portEXIT_CRITICAL(&s_guard);
      if(bound && !atomic_load(&s_failed) && esp_timer_get_time()>=atomic_load(&s_retry_after)) {
          bool expected=false;
-         if(atomic_compare_exchange_strong(&s_running,&expected,true) &&
