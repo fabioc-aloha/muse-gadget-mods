@@ -52,6 +52,28 @@ builds the analog face there.
 - The desktop simulator compiles `muse_ui.c`, so the face is verified
   there (screenshot) before any flash.
 
+## Clock source fix, 2026-12-02 (builds 2026.12.2.5)
+
+The root cause, found by tracing every `muse_clock_set` caller in
+the tree: upstream sets the wall clock only from a phone's
+`set_unix_time` device action, and the Wi-Fi build dispatches no
+handler for that action (the only handlers are the BLE gadget's
+protocol and a USB console bench command). On the Wi-Fi 1.75C the
+clock is therefore never set, `muse_clock_local()` stays false
+forever, and no clock face can ever show, however the idle gating
+is fixed. The simulator masked this: its clock stub always returns
+a time.
+
+Fix, self-contained in `muse_watchface.c`: the watch feeds the
+clock itself. Once Wi-Fi is up it starts SNTP (pool.ntp.org) via
+`esp_netif_sntp`; when the system time lands it computes the local
+UTC offset through libc under a POSIX TZ string (US Eastern,
+`EST5EDT,M3.2.0/2,M11.1.0/2`, so DST is handled; one-line change
+for another zone) and calls `muse_clock_set` with store=false.
+The offset is re-checked from the tick and re-applied when it
+changes (DST transitions). Nothing else in the firmware reads the
+wall clock for behavior the owner can see, so feeding it is safe.
+
 ## Hardware fix, 2026-12-02 (builds 2026.12.2.4)
 
 The simulator-verified face never appeared on the real 1.75C: two

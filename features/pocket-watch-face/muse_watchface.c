@@ -36,6 +36,8 @@
 
 #if defined(ESP_PLATFORM)
 #include "esp_heap_caps.h"
+#include "esp_netif_sntp.h"
+#include "muse_wifi.h"
 #endif
 
 #ifdef CONFIG_MUSE_POCKET_WATCH_IDLE_S
@@ -242,8 +244,50 @@ static void watch_hide(void)
     s_last_sec = -1;
 }
 
+#if defined(ESP_PLATFORM)
+/* ---- Clock source (muse-gadget-mods) ----
+ * Upstream sets the wall clock only from a phone's set_unix_time
+ * device action, and the Wi-Fi build dispatches no handler for that
+ * action: on this gadget the clock is never set, muse_clock_local()
+ * stays false, and a clock face can never show. The watch therefore
+ * feeds the clock itself, by SNTP over the gadget's own Wi-Fi. The
+ * UTC offset is computed through libc under a POSIX TZ string, so
+ * daylight saving is handled; it is re-checked from the tick and
+ * re-applied when it changes. Change WATCH_TZ for another zone. */
+#define WATCH_TZ "EST5EDT,M3.2.0/2,M11.1.0/2"   /* US Eastern */
+
+static bool s_sntp_started;
+static int16_t s_applied_offset = INT16_MIN;
+
+static void watch_clock_feed(void)
+{
+    if (!muse_wifi_connected()) return;
+    if (!s_sntp_started) {
+        esp_sntp_config_t cfg = ESP_NETIF_SNTP_DEFAULT_CONFIG("pool.ntp.org");
+        if (esp_netif_sntp_init(&cfg) == ESP_OK) s_sntp_started = true;
+        return;
+    }
+    time_t now = time(NULL);
+    if (now < 1704067200) return;   /* SNTP has not landed yet */
+    setenv("TZ", WATCH_TZ, 1);
+    tzset();
+    /* No tm_gmtoff in this libc: mktime() reads its argument as local
+     * time, so feeding it the UTC wall clock yields a time_t shifted
+     * by exactly the local offset (negative west of Greenwich). */
+    struct tm utc;
+    gmtime_r(&now, &utc);
+    int16_t off = (int16_t)(difftime(now, mktime(&utc)) / 60);
+    if (off == s_applied_offset) return;
+    muse_clock_set((int64_t)now * 1000, true, off, false, 0, false);
+    s_applied_offset = off;
+}
+#endif   /* ESP_PLATFORM */
+
 void muse_watchface_tick(bool face_up, bool locked)
 {
+#if defined(ESP_PLATFORM)
+    watch_clock_feed();
+#endif
     /* Idle is the state module's own counter (seconds since the last
      * poke; touch pokes it), the same one auto-sleep trusts. LVGL's
      * inactivity timer did not track real input on the 1.75C panel,

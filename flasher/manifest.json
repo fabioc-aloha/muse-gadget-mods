@@ -1,7 +1,7 @@
 {
   "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
   "name": "Muse Gadget Mods - standard (voice + pocket watch)",
-  "version": "2026.12.2.4",
+  "version": "2026.12.2.5",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
