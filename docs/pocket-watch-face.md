@@ -52,6 +52,24 @@ builds the analog face there.
 - The desktop simulator compiles `muse_ui.c`, so the face is verified
   there (screenshot) before any flash.
 
+## Hardware fix, 2026-12-02 (builds 2026.12.2.4)
+
+The simulator-verified face never appeared on the real 1.75C: two
+hardware-only faults, both fixed.
+
+- **Idle signal.** The tick keyed on LVGL's inactivity timer, which
+  does not track real input on this panel. The gate now uses the
+  state module's own idle counter (`muse_state_idle_secs()`, seconds
+  since the last poke; touch pokes it), the same counter upstream
+  auto-sleep trusts. Touch therefore dismisses the watch.
+- **Sleep veto.** Auto-sleep (Settings sleep timeout, default 120 s)
+  darkened the panel, so an idle face that yields to sleep is never
+  seen. `muse_input.c`'s `check_sleep` now returns early while
+  `muse_watchface_shown()` (patch:
+  `features/pocket-watch-face/input-sleep-veto.patch`). While the
+  watch is up the panel stays lit; manual sleep still works, and a
+  touch dismisses the watch and re-arms the normal timeout.
+
 ## Build base
 
 Current upstream SDK + our November feature set

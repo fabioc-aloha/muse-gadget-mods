@@ -244,8 +244,13 @@ static void watch_hide(void)
 
 void muse_watchface_tick(bool face_up, bool locked)
 {
+    /* Idle is the state module's own counter (seconds since the last
+     * poke; touch pokes it), the same one auto-sleep trusts. LVGL's
+     * inactivity timer did not track real input on the 1.75C panel,
+     * so keyed on it the watch never engaged on hardware
+     * (muse-gadget-mods fix, 2026-12-02). */
     bool want = face_up && !locked && !muse_state_asleep() &&
-                lv_display_get_inactive_time(NULL) >= IDLE_MS;
+                muse_state_idle_secs() * 1000.0f >= (float)IDLE_MS;
     struct tm tm;
     if (want && !muse_clock_local(&tm)) want = false;
     if (!want) {

@@ -1,0 +1,23 @@
+--- a/esp32/components/muse/muse_input.c
++++ b/esp32/components/muse/muse_input.c
+@@ -64,6 +64,7 @@
+ #include "muse_console.h"
+ #include "muse_link.h"
+ #include "muse_mic_ring.h"
++#include "muse_watchface.h"
+ #if CONFIG_MUSE_GADGET_BLE_LIVE_CALL
+ #include "muse_subs.h"
+ #endif
+@@ -863,6 +864,12 @@
+      * USB keep-alive); only Sleep when charged: Never holds a lit
+      * one, below. The mic captures for someone: the ring stays in sight. */
+     if (muse_mic_ring_on()) return;
++#if MUSE_POCKET_WATCH
++    /* The pocket watch is the idle face: while it is up the panel
++     * stays lit, or the watch would never be seen (muse-gadget-mods
++     * patch). A touch dismisses it and the usual timeout resumes. */
++    if (muse_watchface_shown()) return;
++#endif
+ #if CONFIG_MUSE_GADGET_BLE_AUDIO
+     /* A vibration pattern plays: it vetoes sleep until it ends. */
+     if (mg_ble_haptic_busy()) return;
