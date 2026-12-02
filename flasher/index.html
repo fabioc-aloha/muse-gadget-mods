@@ -18,9 +18,16 @@
 </head>
 <body>
 <h1>🐶 Muse Gadget Mods Flasher</h1>
-<p>Flashes the custom firmware for Fabio's Waveshare ESP32-S3-Touch-AMOLED-1.75C
-gadget: live voice, avatar sync, the Freddy pixel avatar, and the pocket
-watch idle face.</p>
+<p>Custom firmware for Fabio's Waveshare ESP32-S3-Touch-AMOLED-1.75C
+gadget, in two editions. Pick one:</p>
+<ul>
+  <li><strong>Standard</strong>: the regular Muse pixel avatar, live
+      voice, and our feature work (the pocket watch idle face today,
+      more as we build it). No Freddy.</li>
+  <li><strong>Freddy clips edition</strong>: everything in Standard,
+      plus Freddy: his portrait synced from Muse and his real
+      animation clips embedded in the firmware.</li>
+</ul>
 
 <p class="warn"><strong>Important:</strong> when the installer asks about
 erasing the device, choose <strong>do not erase</strong>. This page writes
@@ -40,33 +47,41 @@ gadget needs the full setup once, before this page is useful:</p>
       Muse flasher</a>: it flashes the stock firmware and provisions your
       token onto the gadget.</li>
   <li>Pair the gadget in the Muse app.</li>
-  <li>Come back here and install this build. From then on, updates from
-      this page keep your token and pairing.</li>
+  <li>Come back here and install one of the editions below. From then on,
+      updates from this page keep your token and pairing.</li>
 </ol>
 
-<h2>Already set up? Install the update</h2>
+<h2>How to install</h2>
 
 <ol>
   <li>Use Chrome or Edge on a computer (Web Serial does not work in Safari or on iOS).</li>
   <li>Connect the gadget by USB.</li>
-  <li>Click Install, pick the gadget's serial port, and confirm.</li>
+  <li>Click the Install button of the edition you want, pick the gadget's
+      serial port, and confirm. The install dialog shows the edition name
+      and version before it writes anything; check it matches.</li>
   <li>If asked about erasing, choose <strong>do not erase</strong>.</li>
   <li>When it finishes, unplug and let the gadget boot. The pocket watch
       appears after 30 seconds idle on the face page.</li>
 </ol>
 
+<h2>Standard</h2>
+<p>The regular Muse pixel avatar, live voice, and the pocket watch
+idle face:</p>
+
 <esp-web-install-button manifest="./manifest.json"></esp-web-install-button>
 
 <h2>Freddy clips edition</h2>
-<p>Same build, plus Freddy's real animation clips (from his Muse
-avatar) embedded for the idle, waking, working, making, waiting, and
-level-up states:</p>
+<p>Everything in Standard, plus Freddy's portrait (synced from Muse)
+and his animation clips embedded for the idle, waking, working,
+making, waiting, and level-up states. On the gadget, set
+<strong>Settings → Avatar → Source → My Muse</strong> so Freddy
+shows instead of the pixel avatar:</p>
 
 <esp-web-install-button manifest="./manifest-clips.json"></esp-web-install-button>
 
-<p><small>Firmware: muse-gadget-voice-avatar-watch-175c.bin (standard)
-or muse-gadget-voice-avatar-watch-clips-175c.bin (clips edition), app
-image only.
+<p><small>Firmware: muse-gadget-voice-watch-175c.bin (Standard) or
+muse-gadget-voice-avatar-watch-clips-175c.bin (Freddy clips edition),
+app image only.
 If the gadget was ever fully erased, restore it first with the
 <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
 Muse flasher</a> and re-pair, then come back here.

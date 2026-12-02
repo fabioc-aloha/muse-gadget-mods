@@ -1,5 +1,11 @@
 # Build report: voice + avatar sync + Freddy avatar + pocket watch (2026-12-02)
 
+> Superseded the same day: this build mixed the two editions (sync on,
+> Freddy pixel in). The lineup is now Standard
+> (`muse-gadget-voice-watch-175c.bin`, stock pixel, no sync) and the
+> Freddy clips edition; see the README builds table. Kept as the
+> record of the pocket watch's first combined build.
+
 Board: Waveshare ESP32-S3-Touch-AMOLED-1.75C. Toolchain: ESP-IDF
 v6.0.3, target esp32s3, upstream SDK main as of 2026-12-02.
 
