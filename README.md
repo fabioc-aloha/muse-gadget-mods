@@ -21,6 +21,7 @@ holds our builds and, going forward, real feature work on top of the SDK.
 | --- | --- | --- | --- |
 | `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
 | `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
+| `firmware/muse-gadget-voice-avatar-watch-175c.bin` | Voice + avatar sync + Freddy pixel avatar + pocket watch idle face (2026-12-02) | 2,560,000 | `f40b81bcb5014531b57ff10c611c69899939f94772f6c4bb23639c43b87d5516` |
 
 No SDK token is baked into either image. Full build commands, config
 verification, and flash instructions are in `docs/`.
@@ -49,10 +50,16 @@ face) installs from the browser, no command line:
 5. When it finishes, unplug and let the gadget boot. The pocket
    watch appears after 30 seconds idle on the face page.
 
-If the gadget was ever fully erased, restore it first with the
-[official Muse flasher](https://facebookincubator.github.io/muse-gadget-sdk/),
-re-provision the SDK token there, re-pair in the Muse app, then use
-this page for updates.
+**First time, or fully erased gadget?** This flasher is an updater:
+it preserves the SDK token already on the gadget, but it cannot put
+one there. Do the full setup once, first:
+
+1. Get an SDK token at [gadgets.muse.ai](https://gadgets.muse.ai)
+   (Account, then SDK tokens).
+2. Run the [official Muse flasher](https://facebookincubator.github.io/muse-gadget-sdk/):
+   it flashes the stock firmware and provisions your token.
+3. Pair the gadget in the Muse app.
+4. Come back to this flasher for the custom build and future updates.
 
 How it works: `flasher/index.html` loads ESP Web Tools and
 `flasher/manifest.json` points it at the app binary in `firmware/`

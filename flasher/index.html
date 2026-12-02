@@ -27,6 +27,25 @@ erasing the device, choose <strong>do not erase</strong>. This page writes
 only the app image (at 0x20000); your SDK token, Wi-Fi, and Muse pairing
 live in NVS and survive untouched as long as you skip the erase.</p>
 
+<h2>First time? Do the full setup first</h2>
+<p>This flasher is an <em>updater</em>: it assumes the gadget already has an
+SDK token and a Muse pairing stored on it. A brand-new (or fully erased)
+gadget needs the full setup once, before this page is useful:</p>
+<ol>
+  <li>Get an SDK token at
+      <a href="https://gadgets.muse.ai">gadgets.muse.ai</a>
+      (Account, then SDK tokens).</li>
+  <li>Run the
+      <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
+      Muse flasher</a>: it flashes the stock firmware and provisions your
+      token onto the gadget.</li>
+  <li>Pair the gadget in the Muse app.</li>
+  <li>Come back here and install this build. From then on, updates from
+      this page keep your token and pairing.</li>
+</ol>
+
+<h2>Already set up? Install the update</h2>
+
 <ol>
   <li>Use Chrome or Edge on a computer (Web Serial does not work in Safari or on iOS).</li>
   <li>Connect the gadget by USB.</li>
