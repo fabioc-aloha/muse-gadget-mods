@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Muse Gadget Mods Flasher</title>
+<script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
+<style>
+  :root { color-scheme: light dark; }
+  body { font-family: system-ui, sans-serif; max-width: 42rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.5; }
+  h1 { font-size: 1.5rem; }
+  .warn { border: 2px solid #c0392b; border-radius: 0.5rem; padding: 0.75rem 1rem; }
+  .warn strong { color: #c0392b; }
+  ol li { margin: 0.4rem 0; }
+  esp-web-install-button { display: inline-block; margin: 1rem 0; }
+  small { opacity: 0.75; }
+</style>
+</head>
+<body>
+<h1>🐶 Muse Gadget Mods Flasher</h1>
+<p>Flashes the custom firmware for Fabio's Waveshare ESP32-S3-Touch-AMOLED-1.75C
+gadget: live voice, avatar sync, the Freddy pixel avatar, and the pocket
+watch idle face.</p>
+
+<p class="warn"><strong>Important:</strong> when the installer asks about
+erasing the device, choose <strong>do not erase</strong>. This page writes
+only the app image (at 0x20000); your SDK token, Wi-Fi, and Muse pairing
+live in NVS and survive untouched as long as you skip the erase.</p>
+
+<ol>
+  <li>Use Chrome or Edge on a computer (Web Serial does not work in Safari or on iOS).</li>
+  <li>Connect the gadget by USB.</li>
+  <li>Click Install, pick the gadget's serial port, and confirm.</li>
+  <li>If asked about erasing, choose <strong>do not erase</strong>.</li>
+  <li>When it finishes, unplug and let the gadget boot. The pocket watch
+      appears after 30 seconds idle on the face page.</li>
+</ol>
+
+<esp-web-install-button manifest="./manifest.json"></esp-web-install-button>
+
+<p><small>Firmware: muse-gadget-voice-avatar-watch-175c.bin, app image only.
+If the gadget was ever fully erased, restore it first with the
+<a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
+Muse flasher</a> and re-pair, then come back here.
+Source: <a href="https://github.com/fabioc-aloha/muse-gadget-mods">github.com/fabioc-aloha/muse-gadget-mods</a></small></p>
+</body>
+</html>

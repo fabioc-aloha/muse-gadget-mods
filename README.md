@@ -31,6 +31,35 @@ Flash (Windows, app only):
 python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after hard-reset write-flash 0x20000 muse-gadget-voice-avatar-175c.bin
 ```
 
+## Flashing with the web flasher
+
+The current build (voice + avatar sync + Freddy avatar + pocket watch
+face) installs from the browser, no command line:
+
+**https://fabioc-aloha.github.io/muse-gadget-mods/flasher/**
+
+1. Open the page in Chrome or Edge on a computer. Web Serial does not
+   work in Safari, Firefox on desktop, or on iOS.
+2. Connect the gadget by USB.
+3. Click **Install** and pick the gadget's serial port.
+4. When the installer asks about erasing the device, choose
+   **do not erase**. The flasher writes only the app image at
+   0x20000; the SDK token, Wi-Fi, and Muse pairing live in NVS and
+   survive an app-only flash. Erasing wipes them.
+5. When it finishes, unplug and let the gadget boot. The pocket
+   watch appears after 30 seconds idle on the face page.
+
+If the gadget was ever fully erased, restore it first with the
+[official Muse flasher](https://facebookincubator.github.io/muse-gadget-sdk/),
+re-provision the SDK token there, re-pair in the Muse app, then use
+this page for updates.
+
+How it works: `flasher/index.html` loads ESP Web Tools and
+`flasher/manifest.json` points it at the app binary in `firmware/`
+with offset 131072 (0x20000), `new_install_prompt_erase` set so the
+erase is a choice, never a default. GitHub Pages serves the folder
+(`.nojekyll` at the repo root keeps Pages from processing the site).
+
 ## What we know about the avatar (researched 2026-12-02)
 
 - Avatar **sync** ("My Muse" source) is stills-only by design: the
