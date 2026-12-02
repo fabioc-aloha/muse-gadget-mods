@@ -54,10 +54,19 @@ python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --afte
   seconds. Sources and apply notes in `features/pocket-watch-face/`,
   design in `docs/pocket-watch-face.md`, enabled by
   `config/sdkconfig.pocket-watch-fragment`.
+
+  ![Pocket watch idle face in the SDK simulator](assets/screenshot-pocket-watch.png)
+
 - **Freddy, animated pixel avatar** (built 2026-12-02, GIF verified):
   the procedural renderer redrawn as Fabio's dog — tan fur, black cap,
   cream muzzle, red bandana, white earbuds, wagging tail.
   `avatar/muse_pixel_freddy.c`, previews in `avatar/previews/`.
+
+  ![Freddy on the face page in the SDK simulator](assets/screenshot-freddy-face.png)
+
+  (Simulator shot: the digital clock above Freddy is drawn by the
+  simulator's always-on home UI; the 1.75C Wi-Fi build has no such
+  clock, which is what the pocket watch face is for.)
 
 ## Roadmap
 
