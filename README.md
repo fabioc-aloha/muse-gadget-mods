@@ -1,3 +1,5 @@
+![Muse Gadget Mods banner — Freddy the dog peeking over a brass pocket watch face](assets/banner-muse-gadget-mods.svg)
+
 # Muse Gadget Mods
 
 Custom firmware work for Fabio's DIY Muse gadget: a Waveshare
