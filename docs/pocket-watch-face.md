@@ -52,6 +52,16 @@ builds the analog face there.
 - The desktop simulator compiles `muse_ui.c`, so the face is verified
   there (screenshot) before any flash.
 
+## Caseless dial, 2026-12-02 (builds 2026.12.2.6)
+
+At the owner's word the drawn brass case, crown and bow are gone:
+the device's own bezel is the case. The cream dial now fills the
+whole panel (radius 196 → 233 of the 466 reference) and every
+element scaled with it (minute track, numerals, hands, MUSE and
+date lines); the center cap is red like the second hand instead of
+gold. Verified in the simulator before flashing
+(`assets/screenshot-pocket-watch.png`).
+
 ## Clock source fix, 2026-12-02 (builds 2026.12.2.5)
 
 The root cause, found by tracing every `muse_clock_set` caller in

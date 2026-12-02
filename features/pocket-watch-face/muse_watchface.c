@@ -47,9 +47,6 @@
 #endif
 
 #define COL_BACKDROP 0x171310
-#define COL_CASE_DARK 0x6e5622
-#define COL_CASE 0xa87f2f
-#define COL_CASE_LIGHT 0xd4af37
 #define COL_DIAL 0xf3ead3
 #define COL_INK 0x1d1a16
 #define COL_SECOND 0xb03a2e
@@ -128,43 +125,27 @@ static void draw(const struct tm *tm)
 
     int cx = s_w / 2, cy = s_h / 2;
     float k = (s_w < s_h ? s_w : s_h) / 466.0f;
-    int r_case = (int)(228 * k), r_dial = (int)(196 * k);
+    int r_dial = (int)(233 * k);
 
-    /* Backdrop, then the case as concentric brass rings. */
+    /* No drawn case: the device's own bezel is the case, so the dial
+     * fills the whole panel (muse-gadget-mods, 2026-12-02). The dark
+     * backdrop only covers the square canvas corners the round panel
+     * never shows. */
     lv_draw_rect_dsc_t bg;
     lv_draw_rect_dsc_init(&bg);
     bg.bg_color = lv_color_hex(COL_BACKDROP);
     bg.bg_opa = LV_OPA_COVER;
     lv_area_t full = { 0, 0, s_w - 1, s_h - 1 };
     lv_draw_rect(&layer, &bg, &full);
-    disc(&layer, cx, cy, r_case, COL_CASE_DARK);
-    disc(&layer, cx, cy, (int)(220 * k), COL_CASE_LIGHT);
-    disc(&layer, cx, cy, (int)(206 * k), COL_CASE);
-
-    /* The bow (the ring a chain would hang from) and the crown,
-     * breaking the top of the case. */
-    disc(&layer, cx, (int)(15 * k), (int)(14 * k), COL_CASE_LIGHT);
-    disc(&layer, cx, (int)(15 * k), (int)(7 * k), COL_BACKDROP);
-    lv_draw_rect_dsc_t crown;
-    lv_draw_rect_dsc_init(&crown);
-    crown.bg_color = lv_color_hex(COL_CASE_DARK);
-    crown.bg_opa = LV_OPA_COVER;
-    crown.radius = (int)(5 * k);
-    lv_area_t ca = { cx - (int)(17 * k), (int)(20 * k),
-                     cx + (int)(17 * k) - 1, (int)(44 * k) - 1 };
-    lv_draw_rect(&layer, &crown, &ca);
-
-    /* The dial. */
     disc(&layer, cx, cy, r_dial, COL_DIAL);
-    disc(&layer, cx, cy, (int)(188 * k), COL_DIAL);
 
     /* Minute track; the hours longer and heavier. */
     for (int i = 0; i < 60; i++) {
         bool hour = i % 5 == 0;
         float x1, y1, x2, y2;
-        pt(cx, cy, 186 * k, i * 6.0f, &x1, &y1);
-        pt(cx, cy, (hour ? 168 : 177) * k, i * 6.0f, &x2, &y2);
-        seg(&layer, x1, y1, x2, y2, COL_INK, hour ? 4 : 2);
+        pt(cx, cy, 221 * k, i * 6.0f, &x1, &y1);
+        pt(cx, cy, (hour ? 200 : 210) * k, i * 6.0f, &x2, &y2);
+        seg(&layer, x1, y1, x2, y2, COL_INK, hour ? 5 : 3);
     }
 
     /* Roman numerals, IIII at the 4 as watchmakers keep it. */
@@ -175,16 +156,16 @@ static void draw(const struct tm *tm)
     const lv_font_t *num_font = k < 0.95f ? &lv_font_montserrat_20 : NUM_FONT;
     for (int i = 0; i < 12; i++) {
         float x, y;
-        pt(cx, cy, 143 * k, i * 30.0f, &x, &y);
-        text_at(&layer, (int)x, (int)y, (int)(76 * k), num_font, COL_INK, 0,
+        pt(cx, cy, 170 * k, i * 30.0f, &x, &y);
+        text_at(&layer, (int)x, (int)y, (int)(88 * k), num_font, COL_INK, 0,
                 NUM[i]);
     }
 
-    text_at(&layer, cx, cy - (int)(80 * k), (int)(200 * k), SMALL_FONT,
+    text_at(&layer, cx, cy - (int)(95 * k), (int)(200 * k), SMALL_FONT,
             COL_INK, 8, "MUSE");
     char date[24];
     strftime(date, sizeof(date), "%a %d", tm);
-    text_at(&layer, cx, cy + (int)(62 * k), (int)(200 * k), SMALL_FONT,
+    text_at(&layer, cx, cy + (int)(74 * k), (int)(200 * k), SMALL_FONT,
             COL_INK, 2, date);
 
     /* Hands: hour, minute, then the red second hand with its tail. */
@@ -192,16 +173,16 @@ static void draw(const struct tm *tm)
     float min_a = tm->tm_min * 6.0f + tm->tm_sec * 0.1f;
     float hour_a = (tm->tm_hour % 12) * 30.0f + tm->tm_min * 0.5f;
     float x, y, tx, ty;
-    pt(cx, cy, 102 * k, hour_a, &x, &y);
-    seg(&layer, cx, cy, x, y, COL_INK, (int)(13 * k) + 1);
-    pt(cx, cy, 150 * k, min_a, &x, &y);
-    seg(&layer, cx, cy, x, y, COL_INK, (int)(9 * k) + 1);
-    pt(cx, cy, 168 * k, sec_a, &x, &y);
-    pt(cx, cy, -42 * k, sec_a, &tx, &ty);
+    pt(cx, cy, 121 * k, hour_a, &x, &y);
+    seg(&layer, cx, cy, x, y, COL_INK, (int)(14 * k) + 1);
+    pt(cx, cy, 178 * k, min_a, &x, &y);
+    seg(&layer, cx, cy, x, y, COL_INK, (int)(10 * k) + 1);
+    pt(cx, cy, 200 * k, sec_a, &x, &y);
+    pt(cx, cy, -50 * k, sec_a, &tx, &ty);
     seg(&layer, tx, ty, x, y, COL_SECOND, 3);
-    disc(&layer, (int)tx, (int)ty, (int)(8 * k) + 1, COL_SECOND);
-    disc(&layer, cx, cy, (int)(11 * k) + 1, COL_INK);
-    disc(&layer, cx, cy, (int)(5 * k) + 1, COL_CASE_LIGHT);
+    disc(&layer, (int)tx, (int)ty, (int)(9 * k) + 1, COL_SECOND);
+    disc(&layer, cx, cy, (int)(12 * k) + 1, COL_INK);
+    disc(&layer, cx, cy, (int)(6 * k) + 1, COL_SECOND);
 
     lv_canvas_finish_layer(s_canvas, &layer);
     lv_obj_invalidate(s_canvas);
