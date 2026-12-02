@@ -31,10 +31,10 @@
   <rect x="40" y="88" width="232" height="3" rx="1.5" fill="url(#accent)"/>
 
   <!-- Title -->
-  <text x="40" y="178" font-family="Segoe UI, Helvetica, Arial, sans-serif"
+  <text x="40" y="160" font-family="Segoe UI, Helvetica, Arial, sans-serif"
       font-size="56" font-weight="700" fill="#f7f1e3" letter-spacing="0">Muse Gadget Mods</text>
 
   <!-- Subtitle -->
-  <text x="40" y="224" font-family="Segoe UI, Helvetica, Arial, sans-serif"
+  <text x="40" y="206" font-family="Segoe UI, Helvetica, Arial, sans-serif"
       font-size="18" font-weight="600" fill="#a79b84" letter-spacing="0">Custom firmware features for the Waveshare ESP32-S3 1.75C Muse gadget.</text>
 </svg>
