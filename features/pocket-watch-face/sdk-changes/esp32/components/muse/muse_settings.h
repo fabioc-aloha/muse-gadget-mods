@@ -202,6 +202,15 @@ void muse_settings_set_developer(bool on);
  * clears of these settings (Developer mode). Works before muse_settings_init
  * too (SAFE mode never starts Muse). */
 void muse_settings_factory_reset(void);
+/* Mod (muse-gadget-mods): settings-only reset. Erases every stored
+ * setting back to its default while keeping the Muse identity
+ * (server, VM, device token), the Wi-Fi network, and the passcode.
+ * Returns the number of keys erased, or -1 on failure. */
+int muse_settings_reset_defaults(void);
+/* USB console hook: "settings.reset" runs the reset above, prints
+ * an @settings_reset reply, and restarts the gadget on device
+ * builds so every module reloads the defaults. */
+bool muse_settings_console(const char *line);
 /* An unpair or reset: the Muse server, VM and device token set by hand back
  * to their defaults, in storage and here. False: storage didn't take the erase. */
 bool muse_settings_forget_server(void);

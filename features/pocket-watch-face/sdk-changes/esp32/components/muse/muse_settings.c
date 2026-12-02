@@ -17,11 +17,16 @@
 #include "muse_settings.h"
 
 #include <stdatomic.h>
+#include <stdio.h>
 #include <string.h>
 
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/semphr.h"
+#ifdef ESP_PLATFORM
+#include "esp_system.h"
+#include "freertos/task.h"
+#endif
 #include "nvs.h"
 #include "nvs_flash.h"
 #include "sdkconfig.h"
@@ -392,6 +397,71 @@ void muse_settings_factory_reset(void)
     }
     nvs_close(h);
     ESP_LOGI(TAG, "factory reset: developer mode off");
+}
+
+/* Mod (muse-gadget-mods): settings-only reset. Erases every key in
+ * this namespace except the identity and access keys below, so all
+ * user preferences return to their defaults while the gadget keeps
+ * its Muse server, VM and device token, its Wi-Fi network, and its
+ * passcode. Returns the number of keys erased, or -1 on failure.
+ * The caller restarts the gadget so every module reloads the
+ * defaults; on host builds the erase alone is the whole effect. */
+static bool settings_reset_keep(const char *key)
+{
+    static const char *const keep[] = {
+        "host", "vm", "token", /* Muse identity (forget_server's keys) */
+        "ssid", "pass",        /* Wi-Fi network fallback credentials */
+        "passcode",            /* a settings reset must not unlock it */
+    };
+    for (size_t i = 0; i < sizeof(keep) / sizeof(keep[0]); i++) {
+        if (strcmp(key, keep[i]) == 0) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int muse_settings_reset_defaults(void)
+{
+    nvs_handle_t h;
+    if (nvs_open(NS, NVS_READWRITE, &h) != ESP_OK) {
+        return -1;
+    }
+    int erased = 0;
+    nvs_iterator_t it = NULL;
+    esp_err_t err = nvs_entry_find(NVS_DEFAULT_PART_NAME, NS, NVS_TYPE_ANY, &it);
+    while (err == ESP_OK && it) {
+        nvs_entry_info_t info;
+        nvs_entry_info(it, &info);
+        char key[sizeof(info.key)];
+        strlcpy(key, info.key, sizeof(key));
+        err = nvs_entry_next(&it);
+        if (!settings_reset_keep(key) && nvs_erase_key(h, key) == ESP_OK) {
+            erased++;
+        }
+    }
+    if (it) {
+        nvs_release_iterator(it);
+    }
+    nvs_commit(h);
+    nvs_close(h);
+    ESP_LOGI(TAG, "settings reset: %d keys erased, identity/wifi/passcode kept", erased);
+    return erased;
+}
+
+bool muse_settings_console(const char *line)
+{
+    if (strcmp(line, "settings.reset") != 0) {
+        return false;
+    }
+    int erased = muse_settings_reset_defaults();
+    printf("@settings_reset {\"erased\":%d}\n", erased);
+    fflush(stdout);
+#ifdef ESP_PLATFORM
+    vTaskDelay(pdMS_TO_TICKS(300));
+    esp_restart();
+#endif
+    return true;
 }
 
 /* An erase took: the key is gone, or was never there. */

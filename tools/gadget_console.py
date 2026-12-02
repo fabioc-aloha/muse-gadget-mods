@@ -3,10 +3,18 @@
 player how it is doing.
 
 Usage:
-    python gadget_console.py COM5
+    python gadget_console.py COM5          avatar diagnostics (below)
+    python gadget_console.py COM5 reset    reset settings to defaults
 
 (Replace COM5 with the gadget's serial port, the same one the web
 flasher used. Needs pyserial:  python -m pip install pyserial)
+
+The reset sends "settings.reset": every gadget setting returns to
+its default while the Muse pairing, SDK token, Wi-Fi network, and
+passcode are kept. The gadget prints an @settings_reset line and
+reboots itself. The flasher page has the same reset as a button;
+this is the no-browser fallback. Needs firmware 2026.12.2.10
+(Standard) or 2026.12.2.11 (Freddy clips edition) or newer.
 
 It sends five commands, waiting a few seconds between them:
     avatar                      sync status: source, identity reads
@@ -47,12 +55,21 @@ def drain(port, seconds, out):
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3) or (len(sys.argv) == 3 and sys.argv[2] != "reset"):
         print(__doc__)
         return 2
     port = serial.Serial(sys.argv[1], 115200, timeout=0.2)
     time.sleep(1.0)
     drain(port, 2.0, [])  # boot/banner noise, if any
+    if len(sys.argv) == 3:
+        print("\n>>> settings.reset")
+        port.write(b">settings.reset\n")
+        port.flush()
+        drain(port, 4.0, [])
+        port.close()
+        print("\nDone. Look for an @settings_reset line above; the")
+        print("gadget reboots itself with default settings.")
+        return 0
     for command, wait in (("avatar", 4.0),
                           ("avatar.motion", 3.0),
                           ("avatar.motion=1", 5.0),

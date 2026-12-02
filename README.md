@@ -22,14 +22,15 @@ holds our builds and, going forward, real feature work on top of the SDK.
 
 ## Builds
 
-Current releases (2026-12-02): Standard **2026.12.2.9**, Freddy
-clips edition **2026.12.2.10** (a clips-only fix, below). The
+Current releases (2026-12-02): Standard **2026.12.2.10**, Freddy
+clips edition **2026.12.2.11** (both add the settings-only reset,
+below). The
 November rows are the earlier config-only builds, kept for reference.
 
 | File | Features | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `firmware/muse-gadget-voice-watch-175c.bin` | **Standard edition:** voice + pocket watch idle face (caseless dial, its own SNTP clock, dimmed while up, controls in Settings → Display → Pocket watch), the regular stock Muse pixel avatar, no avatar sync | 2,428,928 | `7fa11d0e97892e460d54142b9fe6806da5eac09e21a020d2a86b740d41ed84ad` |
-| `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | **Freddy clips edition:** everything in Standard, plus avatar sync (Freddy's portrait for the voice states) and his real animation clips embedded (all six states, slim 348 KB pack) with the built-in-pack patches (self-bind, memory reserve, failure-latch retry), so the clips play without waiting for avatar sync | 3,018,752 | `116dea131680764f94aae10e799017a9d41cd72721e489f822cbf218a3facffd` |
+| `firmware/muse-gadget-voice-watch-175c.bin` | **Standard edition:** voice + pocket watch idle face (caseless dial, its own SNTP clock, dimmed while up, controls in Settings → Display → Pocket watch) + settings-only reset, the regular stock Muse pixel avatar, no avatar sync | 2,428,928 | `f9b6c6408b4533675481626eb01508d42758d8fdcaa76c81383ac01c20def85d` |
+| `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | **Freddy clips edition:** everything in Standard, plus avatar sync (Freddy's portrait for the voice states) and his real animation clips embedded (all six states, slim 348 KB pack) with the built-in-pack patches (self-bind, memory reserve, failure-latch retry), so the clips play without waiting for avatar sync | 3,018,752 | `f11c411f86e94a583111dd9d0cde61498529f22443f7c22deb64c0564a917402` |
 | `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) (2026-11-21) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
 | `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) (2026-11-21) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
 
@@ -116,6 +117,12 @@ Pages from processing the site).
   `features/pocket-watch-face/`, design and the full fix history in
   `docs/pocket-watch-face.md`, enabled by
   `config/sdkconfig.pocket-watch-fragment`.
+- **002, settings-only reset** (built 2026-12-02): every gadget
+  setting back to its default while the Muse pairing, SDK token,
+  Wi-Fi network, and passcode survive, triggered by the flasher
+  page's Reset button (Web Serial) or `>settings.reset` on the USB
+  console. Design and the keep-list reasoning in
+  `features/settings-reset/`.
 
   ![Pocket watch idle face in the SDK simulator](assets/screenshot-pocket-watch.png)
 
