@@ -7,11 +7,24 @@ animation clips embedded in the firmware.
 
 - `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin`,
   3,543,040 bytes (app partition is 0x400000), SHA-256
-  `70269d5909da9149c705f92ed0c82654921fbde490f53016f9b257937058b112`
+  `e370aa30c907c4400c5b0a9dde54930dcb1819bb36689306af7081746f3981a0`
 - Verified in the binary: the clip pack's `MAVPK01` header is present,
   and the generated sdkconfig carries all four feature flags
   (REALTIME_VOICE, AVATAR_SYNC, POCKET_WATCH, AVATAR_ANIMATIONS) with
   an empty SDK token.
+
+## The binding patch (why there are two builds of this edition)
+
+The first clips build (SHA-256 `70269d59…`) embedded the pack but
+never played it on Fabio's gadget: upstream's player waits for a
+sync "binding" that only arrives when the Muse service returns an
+avatar identity, and the service currently returns none for his
+account (the gadget's Avatar status reads "Unavailable"). The
+shipped build adds `features/avatar-clips-builtin/`'s patch: a pack
+linked into the app image counts as bound, so the clips play with
+the avatar source set to "My Muse", no sync required. Synced packs
+keep the upstream rule. The still image is not embedded; it still
+arrives only by sync.
 
 ## The clips
 
