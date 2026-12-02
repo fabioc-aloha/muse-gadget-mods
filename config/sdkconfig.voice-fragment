@@ -1,0 +1,4 @@
+# Voice flag for the Waveshare 1.75C board overlay.
+# Upstream build: append this line to esp32/devices/sdkconfig.muse-waveshare-s3-175c
+# (see docs/BUILD-REPORT-VOICE.md for the full build command).
+CONFIG_MUSE_REALTIME_VOICE=y
