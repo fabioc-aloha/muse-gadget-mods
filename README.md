@@ -85,7 +85,7 @@ manifests (`flasher/manifest.json`, `flasher/manifest-clips.json`)
 point it at the app binaries in `firmware/` with offset 131072
 (0x20000), `new_install_prompt_erase` set so the erase is a choice,
 never a default. The manifest and firmware URLs carry the release
-version as a query string (`?v=2026.12.2.9`): the firmware files
+version as a query string (`?v=2026.12.2.11`): the firmware files
 keep the same names every release, and without the version tag a
 browser happily flashes the previous release from its cache.
 GitHub Pages serves the folder (`.nojekyll` at the repo root keeps

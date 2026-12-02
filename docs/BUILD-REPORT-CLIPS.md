@@ -79,7 +79,7 @@ The web flasher's "Freddy clips edition" button
 choose "do not erase". Fabio's call (2026-12-02): Freddy can be a
 gadget celebrity, so this build is published like the others.
 
-## Current state (2026-12-02, builds 2026.12.2.9)
+## State at builds 2026.12.2.9 (superseded by the sections below)
 
 The clips edition is now `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin`
 at release 2026.12.2.9 (SHA-256 `cb76faf26effaf0ca89c36fbdadf4d0c4c1481ee9f7c42dc7ca3915716d100b8`),
