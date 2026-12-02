@@ -64,6 +64,8 @@ the watch and the brightness composition read them live. The
 Kconfig idle option is retired as the control (the fragment no
 longer sets it; the settings default rules). The simulator's
 settings sweep (53 tests) passes with the new section.
+**Confirmed on the board the same day** (the owner: "The settings
+work").
 
 ## Dimmed while up, 2026-12-02 (builds 2026.12.2.7, level set in .8)
 

@@ -20,14 +20,17 @@ holds our builds and, going forward, real feature work on top of the SDK.
 - App images flash at `0x20000` (ota_0, 4 MB). App-only flashes preserve
   the SDK token, Wi-Fi, and pairing stored in NVS.
 
-## Current builds (2026-11-21)
+## Builds
+
+Current release: **2026.12.2.9** (2026-12-02), two editions. The
+November rows are the earlier config-only builds, kept for reference.
 
 | File | Features | Size | SHA-256 |
 | --- | --- | --- | --- |
-| `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
-| `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
-| `firmware/muse-gadget-voice-watch-175c.bin` | **Standard edition:** voice + pocket watch idle face, the regular stock Muse pixel avatar, no avatar sync (2026-12-02) | 2,363,392 | `3bcce0ad042690ee53d4fcddcb9452b0f3df5948b75db83298d4b2b5e9d517e1` |
-| `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | **Freddy clips edition:** everything in Standard, plus avatar sync (Freddy's portrait) and his real animation clips embedded (all six states) with the built-in-pack binding patch, so the clips play without waiting for avatar sync (2026-12-02) | 3,543,040 | `e516800e1d676cdce5181f6c5c2d3c9a08a653c9cab29d2c8964104866c188df` |
+| `firmware/muse-gadget-voice-watch-175c.bin` | **Standard edition:** voice + pocket watch idle face (caseless dial, its own SNTP clock, dimmed while up, controls in Settings → Display → Pocket watch), the regular stock Muse pixel avatar, no avatar sync | 2,428,928 | `7fa11d0e97892e460d54142b9fe6806da5eac09e21a020d2a86b740d41ed84ad` |
+| `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | **Freddy clips edition:** everything in Standard, plus avatar sync (Freddy's portrait for the voice states) and his real animation clips embedded (all six states) with the built-in-pack binding patch, so the clips play without waiting for avatar sync | 3,608,576 | `cb76faf26effaf0ca89c36fbdadf4d0c4c1481ee9f7c42dc7ca3915716d100b8` |
+| `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) (2026-11-21) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
+| `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) (2026-11-21) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
 
 No SDK token is baked into either image. Full build commands, config
 verification, and flash instructions are in `docs/`.
@@ -35,26 +38,30 @@ verification, and flash instructions are in `docs/`.
 Flash (Windows, app only):
 
 ```bat
-python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after hard-reset write-flash 0x20000 muse-gadget-voice-avatar-175c.bin
+python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --after hard-reset write-flash 0x20000 muse-gadget-voice-watch-175c.bin
 ```
 
 ## Flashing with the web flasher
 
-The current build (voice + avatar sync + Freddy avatar + pocket watch
-face) installs from the browser, no command line:
+Both current editions install from the browser, no command line:
 
 **https://fabioc-aloha.github.io/muse-gadget-mods/flasher/**
 
 1. Open the page in Chrome or Edge on a computer. Web Serial does not
    work in Safari, Firefox on desktop, or on iOS.
 2. Connect the gadget by USB.
-3. Click **Install** and pick the gadget's serial port.
+3. Click the **Install** button for the edition you want (Standard,
+   or the Freddy clips edition) and pick the gadget's serial port.
+   The install dialog shows the build version; it should match the
+   current release above.
 4. When the installer asks about erasing the device, choose
    **do not erase**. The flasher writes only the app image at
    0x20000; the SDK token, Wi-Fi, and Muse pairing live in NVS and
    survive an app-only flash. Erasing wipes them.
 5. When it finishes, unplug and let the gadget boot. The pocket
-   watch appears after 30 seconds idle on the face page.
+   watch takes the face after the idle delay (30 seconds by
+   default); its on/off, delay, and dim level are the gadget's own
+   Settings → Display → Pocket watch controls.
 
 **First time, or fully erased gadget?** This flasher is an updater:
 it preserves the SDK token already on the gadget, but it cannot put
@@ -67,11 +74,16 @@ one there. Do the full setup once, first:
 3. Pair the gadget in the Muse app.
 4. Come back to this flasher for the custom build and future updates.
 
-How it works: `flasher/index.html` loads ESP Web Tools and
-`flasher/manifest.json` points it at the app binary in `firmware/`
-with offset 131072 (0x20000), `new_install_prompt_erase` set so the
-erase is a choice, never a default. GitHub Pages serves the folder
-(`.nojekyll` at the repo root keeps Pages from processing the site).
+How it works: `flasher/index.html` loads ESP Web Tools and the
+manifests (`flasher/manifest.json`, `flasher/manifest-clips.json`)
+point it at the app binaries in `firmware/` with offset 131072
+(0x20000), `new_install_prompt_erase` set so the erase is a choice,
+never a default. The manifest and firmware URLs carry the release
+version as a query string (`?v=2026.12.2.9`): the firmware files
+keep the same names every release, and without the version tag a
+browser happily flashes the previous release from its cache.
+GitHub Pages serves the folder (`.nojekyll` at the repo root keeps
+Pages from processing the site).
 
 ## What we know about the avatar (researched 2026-12-02)
 
@@ -91,18 +103,30 @@ erase is a choice, never a default. GitHub Pages serves the folder
 
 ## Features
 
-- **001, pocket watch idle face** (built 2026-12-02, simulator
-  verified): an analog pocket watch takes the face after 30 idle
-  seconds. Sources and apply notes in `features/pocket-watch-face/`,
-  design in `docs/pocket-watch-face.md`, enabled by
+- **001, pocket watch idle face** (built 2026-12-02, confirmed on
+  the board the same day): an analog pocket watch takes the face
+  when the gadget sits idle, drawn edge to edge (the device itself
+  is the case), Roman numerals with IIII at the 4, a red second
+  hand. It feeds its own clock by SNTP (the Wi-Fi build never
+  receives the phone's time), stays lit while it is up (auto-sleep
+  is vetoed), and runs dimmed like a screen saver. On/off, the idle
+  delay, and the dim level are Settings → Display → Pocket watch
+  on the gadget itself. Sources and apply notes in
+  `features/pocket-watch-face/`, design and the full fix history in
+  `docs/pocket-watch-face.md`, enabled by
   `config/sdkconfig.pocket-watch-fragment`.
 
   ![Pocket watch idle face in the SDK simulator](assets/screenshot-pocket-watch.png)
 
-- **Freddy, animated pixel avatar** (built 2026-12-02, GIF verified):
-  the procedural renderer redrawn as Fabio's dog — tan fur, black cap,
-  cream muzzle, red bandana, white earbuds, wagging tail.
-  `avatar/muse_pixel_freddy.c`, previews in `avatar/previews/`.
+- **Freddy, animated pixel avatar** (experiment, 2026-12-02): the
+  procedural renderer redrawn as Fabio's dog — tan fur, black cap,
+  cream muzzle, red bandana, white earbuds, wagging tail. The
+  owner's verdict: it reads as a Muse avatar in dog colors, not
+  as a dog, so it is **not** the face of any current build; the
+  clips edition keeps it only as the deep fallback renderer for
+  states with no clip and no synced portrait. Kept here as the
+  record of the attempt: `avatar/muse_pixel_freddy.c`, previews in
+  `avatar/previews/`.
 
   ![Freddy idle animation](avatar/previews/idle.gif)
 
@@ -116,8 +140,9 @@ erase is a choice, never a default. GitHub Pages serves the folder
 
 ## Roadmap
 
-- Rebuild on current upstream SDK with voice + avatar sync + avatar
-  animations, and test clip playback on the 1.75C.
+- Confirm the Freddy clips edition's clip playback on the 1.75C
+  (under test by the owner now; the Standard edition and the
+  pocket watch settings are confirmed on the board).
 - More features beyond config flags: this repo is the home for them.
 
 ## Layout

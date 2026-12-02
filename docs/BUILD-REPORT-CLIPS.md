@@ -78,3 +78,15 @@ The web flasher's "Freddy clips edition" button
 (https://fabioc-aloha.github.io/muse-gadget-mods/flasher/), app-only,
 choose "do not erase". Fabio's call (2026-12-02): Freddy can be a
 gadget celebrity, so this build is published like the others.
+
+## Current state (2026-12-02, builds 2026.12.2.9)
+
+The clips edition is now `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin`
+at release 2026.12.2.9 (SHA-256 `cb76faf26effaf0ca89c36fbdadf4d0c4c1481ee9f7c42dc7ca3915716d100b8`),
+carrying everything the Standard edition gained since: the pocket
+watch (caseless dial, SNTP clock feed, sleep veto) and its Settings
+controls. The embedded pack is byte-identical to the one audited
+above. The owner's portrait syncs (the service returns his avatar,
+and the gadget caches the still), so the clip player has both its
+paths: the sync binding and the built-in-pack self-bind. On-board
+clip playback is under test by the owner now.
