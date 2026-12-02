@@ -47,17 +47,30 @@ python -m esptool --chip esp32s3 -p COMx -b 460800 --before default-reset --afte
   `tools/muse/avatar.py` + `AVATAR_RECIPE.md` let a Muse redraw that
   renderer as a custom character, with GIF previews per animation.
 
+## Features
+
+- **001, pocket watch idle face** (built 2026-12-02, simulator
+  verified): an analog pocket watch takes the face after 30 idle
+  seconds. Sources and apply notes in `features/pocket-watch-face/`,
+  design in `docs/pocket-watch-face.md`, enabled by
+  `config/sdkconfig.pocket-watch-fragment`.
+- **Freddy, animated pixel avatar** (built 2026-12-02, GIF verified):
+  the procedural renderer redrawn as Fabio's dog — tan fur, black cap,
+  cream muzzle, red bandana, white earbuds, wagging tail.
+  `avatar/muse_pixel_freddy.c`, previews in `avatar/previews/`.
+
 ## Roadmap
 
 - Rebuild on current upstream SDK with voice + avatar sync + avatar
   animations, and test clip playback on the 1.75C.
-- Custom animated Freddy avatar (procedural route).
-- Feature work beyond config flags: this repo is the home for it.
+- More features beyond config flags: this repo is the home for them.
 
 ## Layout
 
 - `firmware/` built app images
 - `config/` sdkconfig fragments (the actual deltas vs upstream)
-- `docs/` build reports
+- `docs/` build reports and feature designs
+- `features/` feature modules and their SDK changes
+- `avatar/` the Freddy pixel renderer and its previews
 
 Upstream SDK: https://github.com/facebookincubator/muse-gadget-sdk

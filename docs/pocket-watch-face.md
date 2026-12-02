@@ -1,0 +1,60 @@
+# Pocket watch idle face — design
+
+Feature 001 for muse-gadget-mods. An old-fashioned analog pocket watch
+face that takes over the gadget's round display when it sits idle, the
+way a pocket watch rests open on a desk.
+
+Researched 2026-12-02: no published mod does this (upstream SDK, its
+issues and PRs, top forks, the awesome-muse-gadgets index, web search).
+The plumbing exists upstream: `muse_clock` keeps phone-synced local
+time "for a clock on the face", and the BLE-gadget home UI
+(`muse_home.c`) already shows a digital time. The Wi-Fi face
+(`muse_ui.c`), which our builds use, shows no clock. This feature
+builds the analog face there.
+
+## Behavior
+
+- After 30 s with no touch or button activity while the face page is
+  up, the watch face fades in over the avatar. (30 s matches the UI's
+  own menu idle-close, `MENU_IDLE_CLOSE_MS`.)
+- Any touch or press dismisses it instantly; the normal face returns.
+- It never appears during a call, while listening / thinking /
+  speaking, while a pushed image is on screen, on the passcode lock
+  face, or before the phone has synced the time.
+- Auto-sleep is untouched: the gadget's own sleep setting still
+  applies. Set sleep to "never" on the device and the watch stays up
+  as a desk clock.
+- The second hand steps once a second, like a real pocket watch.
+
+## Look
+
+- Brass case: concentric gold rings at the rim of the 466 px round
+  panel, a crown and bow (the winding ring) breaking the top edge.
+- Cream dial, minute track, Roman numerals (XII, I, II, ... with the
+  traditional IIII at 4), "MUSE" letter-spaced under XII.
+- Black hour and minute hands, a thin red second hand with a
+  counterweight tail, center cap. Small weekday + day-of-month line
+  under the center.
+
+## Implementation
+
+- New `esp32/components/muse/muse_watchface.c/.h`: an LVGL canvas
+  overlay on `lv_layer_top`, drawn with LVGL draw primitives (no image
+  assets), redrawn only when the displayed second changes. Buffer in
+  PSRAM on device.
+- Driven from `muse_ui.c`'s `update_chrome`, next to the existing
+  menu idle-close logic, using the same predicates it already computes
+  (`face_shown()`, `muse_voice_in_call()`, mode, lock, inactivity via
+  `lv_display_get_inactive_time`).
+- Gated by `CONFIG_MUSE_POCKET_WATCH` (Kconfig, default off), with
+  `CONFIG_MUSE_POCKET_WATCH_IDLE_S` for the idle delay. Our build
+  fragment `config/sdkconfig.pocket-watch-fragment` turns it on.
+- The desktop simulator compiles `muse_ui.c`, so the face is verified
+  there (screenshot) before any flash.
+
+## Build base
+
+Current upstream SDK + our November feature set
+(`CONFIG_MUSE_REALTIME_VOICE=y`, `CONFIG_MUSE_AVATAR_SYNC=y`) for the
+Waveshare 1.75C, flashed app-only at `0x20000` so the SDK token,
+Wi-Fi and pairing in NVS survive.

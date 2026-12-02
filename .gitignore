@@ -1,0 +1,4 @@
+# Local upstream SDK checkout and build trees: the repo carries the
+# feature sources and deltas, not the SDK itself.
+sdk/
+sdk-main.tar.gz
