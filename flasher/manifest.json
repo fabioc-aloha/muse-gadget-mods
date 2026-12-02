@@ -1,7 +1,7 @@
 {
   "$schema": "https://esphome.github.io/esp-web-tools/manifest.schema.json",
   "name": "Muse Gadget Mods - standard (voice + pocket watch)",
-  "version": "2026.12.2.7",
+  "version": "2026.12.2.8",
   "new_install_prompt_erase": true,
   "new_install_improv_wait_time": 0,
   "builds": [
@@ -9,7 +9,7 @@
       "chipFamily": "ESP32-S3",
       "parts": [
         {
-          "path": "../firmware/muse-gadget-voice-watch-175c.bin?v=2026.12.2.7",
+          "path": "../firmware/muse-gadget-voice-watch-175c.bin?v=2026.12.2.8",
           "offset": 131072
         }
       ]
