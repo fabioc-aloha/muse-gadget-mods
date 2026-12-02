@@ -14,6 +14,30 @@
   ol li { margin: 0.4rem 0; }
   esp-web-install-button { display: inline-block; margin: 1rem 0; }
   small { opacity: 0.75; }
+  /* Same design as the esp-web-tools install buttons above: their
+     own stylesheet, copied so this button matches them exactly. */
+  #reset-settings {
+    position: relative;
+    cursor: pointer;
+    font-size: 14px;
+    font-weight: 500;
+    padding: 10px 24px;
+    color: var(--esp-tools-button-text-color, #fff);
+    background-color: var(--esp-tools-button-color, #03a9f4);
+    border: none;
+    border-radius: var(--esp-tools-button-border-radius, 9999px);
+  }
+  #reset-settings::before {
+    content: " ";
+    position: absolute;
+    top: 0; bottom: 0; left: 0; right: 0;
+    opacity: 0.2;
+    border-radius: var(--esp-tools-button-border-radius, 9999px);
+  }
+  #reset-settings:hover::before { background-color: rgba(255,255,255,.8); }
+  #reset-settings:focus { outline: none; }
+  #reset-settings:focus::before { background-color: white; }
+  #reset-settings:active::before { background-color: grey; }
 </style>
 </head>
 <body>
