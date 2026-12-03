@@ -28,9 +28,10 @@ GADGET_MANIFEST("{\"api\":\"1.2\",\"name\":\"genius\",\"title\":\"Genius\","
 #define COL_PANEL  0x17171C
 #define COL_PALE   0xD8D5CC
 #define COL_MUTED  0x8E8CA8
+#define COL_INK    0x1D1A16
 
-static const int PAD_DIM[4] = {0x14532D, 0x5B2320, 0x1E3A5F, 0x6B5518};
-static const int PAD_LIT[4] = {0x22C55E, 0xE5484D, 0x3E8EDE, 0xFFD23D};
+static const int PAD_DIM[4] = {0x14532D, 0x5B2320, 0x1D4E66, 0x6B5518};
+static const int PAD_LIT[4] = {0x22C55E, 0xE5484D, 0x2FA8E0, 0xFFD23D};
 static const float PAD_HZ[4] = {330.0f, 415.0f, 554.0f, 494.0f};
 /* Pad order: 0 top-left (green), 1 top-right (red), 2 bottom-right
  * (blue), 3 bottom-left (gold). Center angle in LVGL degrees
@@ -129,7 +130,7 @@ static void game_over(int32_t now) {
 static int pad_at(int x, int y) {
     float dx = (float)(x - s_cx), dy = (float)(y - s_cy);
     float dist = sqrtf(dx * dx + dy * dy);
-    if (dist < 86.0f || dist > 230.0f) return -1;
+    if (dist < 118.0f || dist > 226.0f) return -1;
     float deg = atan2f(dy, dx) * 57.29578f;
     if (deg < 0) deg += 360.0f;
     float m = deg - 90.0f * (float)(int)(deg / 90.0f);
@@ -152,14 +153,15 @@ static void draw(int32_t now) {
         int lit = (s_lit == i);
         if (s_state == ST_TITLE && attract == i) lit = 1;
         int col = over_flash ? PAD_LIT[1] : (lit ? PAD_LIT[i] : PAD_DIM[i]);
-        cv_arc(cv, s_cx, s_cy, 226, 136, PAD_CENTER[i] - 40, PAD_CENTER[i] + 40, col);
+        cv_arc(cv, s_cx, s_cy, 218, 96, PAD_CENTER[i] - 39, PAD_CENTER[i] + 39, col);
     }
 
-    /* Center disc, bigger than before, with a thin rim. */
-    for (int rr = 84; rr > 0; rr -= 14) {
-        cv_arc(cv, s_cx, s_cy, rr, 13, 0, 360, 0x1C1C21);
+    /* Center disc: silver like the toy, with a dark rim ring.
+     * The shorter wedges leave a black ring gap around it. */
+    for (int rr = 110; rr > 0; rr -= 14) {
+        cv_arc(cv, s_cx, s_cy, rr, 13, 0, 360, 0xB9BDC7);
     }
-    cv_arc(cv, s_cx, s_cy, 86, 3, 0, 360, 0x3A3A42);
+    cv_arc(cv, s_cx, s_cy, 113, 4, 0, 360, 0x23232B);
 
     /* The middle carries only the brand and the step count, the
      * pair centered on the disc as one block. Heights are probed
@@ -172,15 +174,20 @@ static void draw(int32_t now) {
     char numbuf[16];
     put_int(numbuf, num);
     cv_opa(cv, 0);
-    int hb = cv_text(cv, 0, 0, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
-    int hc = cv_text(cv, 0, 0, 200, FONT_48, COL_PALE, TEXT_ALIGN_CENTER, numbuf);
+    int hb = cv_text(cv, 0, 0, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
+    int hc = cv_text(cv, 0, 0, 200, FONT_48, COL_INK, TEXT_ALIGN_CENTER, numbuf);
     cv_opa(cv, 255);
     if (num > 0) {
-        int y0 = s_cy - (hb + 6 + hc) / 2;
-        cv_text(cv, s_cx - 100, y0, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
-        cv_text(cv, s_cx - 100, y0 + hb + 6, 200, FONT_48, COL_PALE, TEXT_ALIGN_CENTER, numbuf);
+        int y0 = s_cy - (22 + hb + 6 + hc) / 2;
+        cv_arc(cv, s_cx, y0 + 8, 8, 8, 0, 360, 0xC0392B);
+        cv_arc(cv, s_cx, y0 + 8, 3, 3, 0, 360, 0xE8E8EC);
+        cv_text(cv, s_cx - 100, y0 + 22, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
+        cv_text(cv, s_cx - 100, y0 + 22 + hb + 6, 200, FONT_48, COL_INK, TEXT_ALIGN_CENTER, numbuf);
     } else {
-        cv_text(cv, s_cx - 100, s_cy - hb / 2, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
+        int y0 = s_cy - (22 + hb) / 2;
+        cv_arc(cv, s_cx, y0 + 8, 8, 8, 0, 360, 0xC0392B);
+        cv_arc(cv, s_cx, y0 + 8, 3, 3, 0, 360, 0xE8E8EC);
+        cv_text(cv, s_cx - 100, y0 + 22, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
     }
 }
 
