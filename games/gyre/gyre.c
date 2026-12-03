@@ -18,7 +18,7 @@
 
 GADGET_MANIFEST("{\"api\":\"1.2\",\"name\":\"gyre\",\"title\":\"GYRE\","
                 "\"icon\":\"target\",\"color\":\"red\","
-                "\"requires\":[\"touch\",\"round\"]}");
+                "\"requires\":[\"touch\",\"round\"],\"uses\":[\"speaker\"]}");
 
 /* House palette (muted traces on charcoal). */
 #define COL_BG 0x121214
@@ -54,6 +54,8 @@ typedef struct {
 } bullet_t;
 
 static int32_t s_canvas;
+static int32_t s_speaker = -1;   /* dev handle, -1: no speaker, play silent */
+static int32_t s_tone_action = 0;
 static int s_w, s_h, s_cx, s_cy, s_R;      /* screen, centre, playfield radius */
 static int s_ring;                          /* ship ring radius */
 
@@ -107,6 +109,12 @@ static void save_best(void) {
     state_save("best", &b, 4);
 }
 
+static void tone(float hz, float ms, float vol) {
+    if (s_speaker < 0) return;
+    float p[3] = {hz, ms, vol};
+    dev_call(s_speaker, s_tone_action, p, 12, NULL);
+}
+
 static void reset_game(void) {
     memset(s_aliens, 0, sizeof s_aliens);
     memset(s_bullets, 0, sizeof s_bullets);
@@ -132,6 +140,7 @@ static void fire(void) {
         b->vx = -ca * 400.0f;
         b->vy = -sa * 400.0f;
         s_fire_cool = 140;
+        tone(990.0f, 45.0f, 35.0f);
         return;
     }
 }
@@ -152,6 +161,7 @@ static void spawn_alien(void) {
 static float alien_size(const alien_t *a) { return 10.0f + (a->rad / (float)s_ring) * 20.0f; }
 
 static void game_over(void) {
+    tone(392.0f, 120.0f, 55.0f); tone(262.0f, 120.0f, 55.0f); tone(196.0f, 220.0f, 55.0f);
     s_state = ST_OVER;
     s_over_at = sys_millis();
     if (s_score > s_best) { s_best = s_score; save_best(); }
@@ -182,6 +192,7 @@ static void update(float dt, int32_t dt_ms) {
         if (a->rad >= (float)s_ring - 4.0f) {
             a->alive = 0;
             s_flash = 220;
+            tone(140.0f, 250.0f, 70.0f);
             if (--s_hull <= 0) { game_over(); return; }
         }
     }
@@ -203,7 +214,8 @@ static void update(float dt, int32_t dt_ms) {
                 a->alive = 0;
                 b->alive = 0;
                 s_score += 10;
-                if (++s_kills_wave >= 10) { s_kills_wave = 0; s_wave++; }
+                tone(520.0f, 70.0f, 50.0f);
+                if (++s_kills_wave >= 10) { s_kills_wave = 0; s_wave++; tone(660.0f, 70.0f, 50.0f); tone(990.0f, 90.0f, 50.0f); }
                 break;
             }
         }
@@ -324,6 +336,12 @@ GADGET_EXPORT(on_start) void on_start(void) {
 
     int32_t b = 0;
     if (state_load("best", &b, 4) == 4) s_best = (int)b;
+
+    s_speaker = dev_find(DEV_SPEAKER);
+    if (s_speaker >= 0) {
+        int32_t a = dev_action(s_speaker, "tone");
+        if (a >= 0) s_tone_action = a;
+    }
 
     ui_set(UI_ROOT, P_BG_COLOR, COL_BG);
     s_canvas = ui_create(W_CANVAS, UI_ROOT);

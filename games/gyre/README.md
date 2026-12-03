@@ -12,6 +12,10 @@ your ring — a crossing costs one of three hull pips.
 - Score in sage at the top, wave at the bottom, hull as green arc
   segments on the rim. Best score is saved on the gadget's Muse side
   and survives reinstalls of the game.
+- Sound effects (fire, kill, breach, wave-up, game over) through the
+  speaker capability — needs the Arcade firmware 2026.12.3.3 or
+  newer; on older firmware the game finds no speaker and plays
+  silent.
 
 ## Build and install
 
@@ -21,7 +25,7 @@ Source: `gyre.c`, written against the gadget apps API 1.2
 
 ```sh
 python ~/gadget-sdk/build.py ~/workspace/gadgets/apps/gyre
-# -> app.wasm, 18,655 bytes, sha256 83be02bf71ebbe4f51...
+# -> app.wasm, 18,655 bytes, sha256 0b090dff13577815db...
 ```
 
 The working copy Muse builds and installs from lives in

@@ -1,0 +1,139 @@
+--- a/esp32/components/muse/board_capabilities.c
++++ b/esp32/components/muse/board_capabilities.c
+@@ -55,9 +55,136 @@
+     .read = battery_read,
+ };
+ 
++#ifdef ESP_PLATFORM
++/* The well-known speaker, exactly as components/muse_apps/sdk/api/api.json
++ * has it (mods addition: upstream defines the device but no board
++ * registers it). A board with mic_init has no speaker (muse_board.h),
++ * so registration is gated on its absence. Tones are synthesized on a
++ * small worker task: the registry contract says a driver's call starts
++ * a slow action and returns, never blocks. The voice layer owns the
++ * audio power-off transitions, so the worker powers the codec on and
++ * leaves it; a tone requested during a voice call is dropped. */
++#include "muse_audio.h"
++#include "muse_voice.h"
++
++#include "freertos/FreeRTOS.h"
++#include "freertos/queue.h"
++#include "freertos/task.h"
++
++#include <math.h>
++
++static const capability_field_t s_tone_params[] = {
++    {"hz", "Hz", 100, 8000},
++    {"ms", "ms", 1, 2000},
++    {"volume", "%", 0, 100},
++};
++
++static const capability_action_t s_speaker_actions[] = {
++    {.name = "tone", .desc = "Plays a tone.", .params = s_tone_params, .n_params = 3, .text = false},
++};
++
++typedef struct {
++    float hz;
++    int ms;
++    float volume;
++} tone_req_t;
++
++static QueueHandle_t s_tone_q;
++
++static void tone_task(void *arg)
++{
++    (void)arg;
++    static int16_t buf[MUSE_AUDIO_CHUNK];
++    tone_req_t r;
++    while (true) {
++        if (xQueueReceive(s_tone_q, &r, portMAX_DELAY) != pdTRUE) {
++            continue;
++        }
++        if (muse_voice_in_call()) {
++            continue;
++        }
++        muse_audio_power(true);
++        size_t total = (size_t)r.ms * MUSE_AUDIO_RATE / 1000;
++        size_t fade = MUSE_AUDIO_RATE / 200; /* 5 ms, keeps the ends click-free */
++        float amp = r.volume / 100.0f * 0.5f * 32767.0f;
++        float step = 2.0f * (float)M_PI * r.hz / MUSE_AUDIO_RATE;
++        float phase = 0;
++        size_t done = 0;
++        while (done < total) {
++            size_t n = total - done > MUSE_AUDIO_CHUNK ? MUSE_AUDIO_CHUNK : total - done;
++            for (size_t i = 0; i < n; i++) {
++                size_t pos = done + i;
++                float env = 1.0f;
++                if (pos < fade) {
++                    env = (float)pos / (float)fade;
++                } else if (total - pos < fade) {
++                    env = (float)(total - pos) / (float)fade;
++                }
++                buf[i] = (int16_t)(amp * env * sinf(phase));
++                phase += step;
++                if (phase > 2.0f * (float)M_PI) {
++                    phase -= 2.0f * (float)M_PI;
++                }
++            }
++            if (muse_audio_write(buf, n) != ESP_OK) {
++                break;
++            }
++            done += n;
++        }
++        muse_audio_write_end();
++    }
++}
++
++static int speaker_call(const capability_t *dev, int action, const float *params, int n_params,
++                        const char *text)
++{
++    (void)dev;
++    (void)text;
++    if (action != 0 || muse_voice_in_call()) {
++        return -1;
++    }
++    tone_req_t r = {
++        .hz = n_params > 0 && params[0] > 0 ? params[0] : 880.0f,
++        .ms = n_params > 1 && params[1] > 0 ? (int)params[1] : 120,
++        .volume = n_params > 2 ? params[2] : 60.0f,
++    };
++    if (r.hz < 100) r.hz = 100;
++    if (r.hz > 8000) r.hz = 8000;
++    if (r.ms < 1) r.ms = 1;
++    if (r.ms > 2000) r.ms = 2000;
++    if (r.volume < 0) r.volume = 0;
++    if (r.volume > 100) r.volume = 100;
++    if (r.volume == 0) {
++        return 0;
++    }
++    if (!s_tone_q) {
++        s_tone_q = xQueueCreate(8, sizeof(tone_req_t));
++        if (!s_tone_q || xTaskCreate(tone_task, "tone", 4096, NULL, 5, NULL) != pdPASS) {
++            return -1;
++        }
++    }
++    return xQueueSend(s_tone_q, &r, 0) == pdTRUE ? 0 : -1;
++}
++
++static const capability_t s_speaker = {
++    .name = "speaker",
++    .desc = "Beeps on the gadget's speaker; ERR_BUSY while Muse listens or speaks.",
++    .fields = NULL,
++    .n_fields = 0,
++    .actions = s_speaker_actions,
++    .n_actions = 1,
++    .call = speaker_call,
++};
++#endif /* ESP_PLATFORM */
++
+ void board_capabilities_init(void)
+ {
+     if (muse_board && muse_board->read_power) {
+         capabilities_registry_register(&s_battery);
+     }
++#ifdef ESP_PLATFORM
++    if (muse_board && !muse_board->mic_init) {
++        capabilities_registry_register(&s_speaker);
++    }
++#endif
+ }

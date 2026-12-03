@@ -24,7 +24,7 @@ holds our builds and, going forward, real feature work on top of the SDK.
 
 Current releases: Standard **2026.12.2.10**, Freddy
 clips edition **2026.12.2.11** (both add the settings-only reset,
-below), and the Arcade edition **2026.12.3.2** (2026-12-03: Standard
+below), and the Arcade edition **2026.12.3.3** (2026-12-03: Standard
 plus the WebAssembly apps system, for games — see
 `docs/game-device-plan.md` and `docs/BUILD-REPORT-ARCADE.md`). The
 November rows are the earlier config-only builds, kept for reference.
@@ -33,7 +33,7 @@ November rows are the earlier config-only builds, kept for reference.
 | --- | --- | --- | --- |
 | `firmware/muse-gadget-voice-watch-175c.bin` | **Standard edition:** voice + pocket watch idle face (caseless dial, its own SNTP clock, dimmed while up, controls in Settings → Display → Pocket watch) + settings-only reset, the regular stock Muse pixel avatar, no avatar sync | 2,428,928 | `f9b6c6408b4533675481626eb01508d42758d8fdcaa76c81383ac01c20def85d` |
 | `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | **Freddy clips edition:** everything in Standard, plus avatar sync (Freddy's portrait for the voice states) and his real animation clips embedded (all six states, slim 348 KB pack) with the built-in-pack patches (self-bind, memory reserve, failure-latch retry), so the clips play without waiting for avatar sync | 3,018,752 | `f11c411f86e94a583111dd9d0cde61498529f22443f7c22deb64c0564a917402` |
-| `firmware/muse-gadget-voice-watch-apps-175c.bin` | **Arcade edition (2026.12.3.2):** everything in Standard, plus the WebAssembly apps system (`CONFIG_MUSE_WASM_APPS`, WAMR interpreter) so Muse can install games and apps that open from the gadget's launcher; stock pixel avatar, no avatar sync | 2,822,144 | `6cbc143700ccd056b46dd2ea967980401921335dfc340dd50b1840661357552e` |
+| `firmware/muse-gadget-voice-watch-apps-175c.bin` | **Arcade edition (2026.12.3.3):** everything in Standard, plus the WebAssembly apps system (`CONFIG_MUSE_WASM_APPS`, WAMR interpreter) so Muse can install games and apps that open from the gadget's launcher; stock pixel avatar, no avatar sync | 2,822,144 | `e9f19070485e1cbe24234bb701d77f65a9595d95dca3c9df3252af1d0404803c` |
 | `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) (2026-11-21) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
 | `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) (2026-11-21) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
 

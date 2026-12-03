@@ -89,3 +89,25 @@ steady at 552 KB (peak 552 KB), state "running", frames advancing
 the cost; playable, optimize only if it feels sluggish in hand).
 The game device works end to end: Muse writes a game, the gadget
 runs it.
+
+## Addendum — 2026.12.3.3, sound (same day)
+
+Fabio asked for audio effects. The apps API defines a well-known
+speaker device (a `tone` action), but no board registers it, so
+apps could not make sound. Feature 003
+(`features/speaker-capability/`) registers it in
+`board_capabilities.c`: descriptor matching api.json exactly, a
+queue-and-worker tone player over `muse_audio_write`, dropped
+during voice calls, gated on boards that have a speaker.
+
+- Size: 2,822,144 bytes
+- SHA-256: `e9f19070485e1cbe24234bb701d77f65a9595d95dca3c9df3252af1d0404803c`
+- String checks: `settings.reset`, `app.install`, and the speaker
+  descriptor's "Beeps on the gadget" / "Plays a tone" all present.
+
+GYRE gained sound the same day (19,370 bytes, SHA-256
+`0b090dff13577815db79abd822f10f067e6cd50c354f93a0139f0062ed3aaa63`):
+fire 990 Hz blip, kill 520 Hz pop, breach 140 Hz buzz, wave-up
+660→990 Hz, game-over 392→262→196 Hz. It finds the speaker with
+`dev_find` at start and plays silent on firmware without it.
+On-device sound is verified when Fabio flashes .3 and plays.
