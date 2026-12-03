@@ -29,8 +29,8 @@ GADGET_MANIFEST("{\"api\":\"1.2\",\"name\":\"genius\",\"title\":\"Genius\","
 #define COL_PALE   0xD8D5CC
 #define COL_MUTED  0x8E8CA8
 
-static const int PAD_DIM[4] = {0x14532D, 0x5B2320, 0x1E3A5F, 0x5C4718};
-static const int PAD_LIT[4] = {0x22C55E, 0xE5484D, 0x3E8EDE, 0xF5B83D};
+static const int PAD_DIM[4] = {0x14532D, 0x5B2320, 0x1E3A5F, 0x6B5518};
+static const int PAD_LIT[4] = {0x22C55E, 0xE5484D, 0x3E8EDE, 0xFFD23D};
 static const float PAD_HZ[4] = {330.0f, 415.0f, 554.0f, 494.0f};
 /* Pad order: 0 top-left (green), 1 top-right (red), 2 bottom-right
  * (blue), 3 bottom-left (gold). Center angle in LVGL degrees
@@ -130,7 +130,7 @@ static void game_over(int32_t now) {
 static int pad_at(int x, int y) {
     float dx = (float)(x - s_cx), dy = (float)(y - s_cy);
     float dist = sqrtf(dx * dx + dy * dy);
-    if (dist < 92.0f || dist > 218.0f) return -1;
+    if (dist < 86.0f || dist > 230.0f) return -1;
     float deg = atan2f(dy, dx) * 57.29578f;
     if (deg < 0) deg += 360.0f;
     float m = deg - 90.0f * (float)(int)(deg / 90.0f);
@@ -145,48 +145,36 @@ static void draw(int32_t now) {
     int32_t cv = s_canvas;
     cv_fill(cv, COL_BG);
 
-    /* Pads: thick arc segments on the rim. */
+    /* Pads: big filled wedges, like the toy - from the center disc
+     * almost to the bezel, with a black cross of gaps between them. */
     int attract = (int)(now / 500) % 4;
+    int over_flash = s_state == ST_OVER && now - s_state_t0 < 600;
     for (int i = 0; i < 4; i++) {
         int lit = (s_lit == i);
         if (s_state == ST_TITLE && attract == i) lit = 1;
-        if (s_state == ST_OVER && now - s_state_t0 < 600) lit = 1;
-        int col;
-        if (s_state == ST_OVER && now - s_state_t0 < 600) col = PAD_LIT[1];
-        else col = lit ? PAD_LIT[i] : PAD_DIM[i];
-        cv_arc(cv, s_cx, s_cy, 155, 105, PAD_CENTER[i] - 38, PAD_CENTER[i] + 38, col);
+        if (s_state == ST_CLEAR) lit = 1;
+        int col = over_flash ? PAD_LIT[1] : (lit ? PAD_LIT[i] : PAD_DIM[i]);
+        cv_arc(cv, s_cx, s_cy, 226, 136, PAD_CENTER[i] - 40, PAD_CENTER[i] + 40, col);
     }
 
-    /* Center disc. */
-    for (int rr = 80; rr > 0; rr -= 14) {
-        cv_arc(cv, s_cx, s_cy, rr, 13, 0, 360, COL_PANEL);
+    /* Center disc, bigger than before, with a thin rim. */
+    for (int rr = 84; rr > 0; rr -= 14) {
+        cv_arc(cv, s_cx, s_cy, rr, 13, 0, 360, 0x1C1C21);
     }
+    cv_arc(cv, s_cx, s_cy, 86, 3, 0, 360, 0x3A3A42);
 
-    char num[16];
-    if (s_state == ST_TITLE) {
-        cv_text(cv, s_cx - 100, s_cy - 46, 200, FONT_28, COL_PALE, 1, "GENIUS");
-        cv_text(cv, s_cx - 100, s_cy + 6, 200, FONT_16, COL_MUTED, 1, "WATCH AND REPEAT");
-        if (s_best > 0) {
-            char line[24];
-            strcpy(line, "BEST ");
-            put_int(line + 5, s_best);
-            cv_text(cv, s_cx - 100, s_cy + 34, 200, FONT_16, COL_PALE, 1, line);
-        }
-    } else if (s_state == ST_SHOW) {
-        cv_text(cv, s_cx - 100, s_cy - 36, 200, FONT_20, COL_MUTED, 1, "WATCH");
-        put_int(num, s_len);
-        cv_text(cv, s_cx - 100, s_cy - 6, 200, FONT_48, COL_PALE, 1, num);
-    } else if (s_state == ST_INPUT) {
-        put_int(num, s_len);
-        cv_text(cv, s_cx - 100, s_cy - 40, 200, FONT_48, COL_PALE, 1, num);
-        cv_text(cv, s_cx - 100, s_cy + 22, 200, FONT_16, COL_MUTED, 1, "YOUR TURN");
-    } else if (s_state == ST_CLEAR) {
-        cv_text(cv, s_cx - 100, s_cy - 14, 200, FONT_28, COL_PALE, 1, "NICE!");
-    } else { /* ST_OVER */
-        cv_text(cv, s_cx - 100, s_cy - 52, 200, FONT_20, COL_PALE, 1, "GAME OVER");
-        put_int(num, s_len - 1);
-        cv_text(cv, s_cx - 100, s_cy - 26, 200, FONT_48, COL_PALE, 1, num);
-        cv_text(cv, s_cx - 100, s_cy + 36, 200, FONT_14, COL_MUTED, 1, "TAP TO RETRY");
+    /* The middle carries only the brand and the step count. */
+    int num = -1;
+    if (s_state == ST_TITLE) num = s_best > 0 ? s_best : -1;
+    else if (s_state == ST_OVER) num = s_len - 1;
+    else num = s_len;
+    char numbuf[16];
+    if (num >= 0) {
+        cv_text(cv, s_cx - 100, s_cy - 44, 200, FONT_28, COL_PALE, 1, "genius");
+        put_int(numbuf, num);
+        cv_text(cv, s_cx - 100, s_cy - 2, 200, FONT_48, COL_PALE, 1, numbuf);
+    } else {
+        cv_text(cv, s_cx - 100, s_cy - 16, 200, FONT_28, COL_PALE, 1, "genius");
     }
 }
 
