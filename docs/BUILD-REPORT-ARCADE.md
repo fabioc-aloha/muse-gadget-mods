@@ -1,5 +1,9 @@
 # Build report — Arcade edition 2026.12.3.1 (2026-12-03)
 
+> **Superseded the same day by 2026.12.3.2** (addendum at the bottom):
+> on the board, 2026.12.3.1's app runner refused every app on memory.
+> The firmware section below is the.1 build; GYRE is unchanged.
+
 Standard edition plus the WebAssembly apps system, so Muse can
 install games on the gadget (plan: `docs/game-device-plan.md`).
 
@@ -52,3 +56,26 @@ present (the reset command is linked in, not discarded),
    `app.status` / `app.logs` afterward for traps.
 
 On-board play is unverified until step 4 reports back.
+
+## Addendum — 2026.12.3.2, the memory reserve fix
+
+Fabio flashed.1 and enabled Run apps; `device.guide` confirmed the
+apps system live (API 1.2, `wasm.enabled: true`). But `app.run`
+refused GYRE three times: "not enough memory: 1962 / 1930 / 1993 KB
+free, an app needs at least 1024 KB plus 1024 KB to spare". The
+runner's budget is free PSRAM minus a 1 MB reserve, refusing below a
+1 MB budget; this board's baseline leaves ~1,990 KB free, so the
+budget lands ~55 KB short and no app can ever start. The pocket
+watch canvas (434 KB, freed on dismiss) was checked and cleared;
+a wake-image poke freed only ~64 KB. The shortfall is structural.
+
+Fix (`features/apps-memory-reserve/`): `RESERVE_BYTES` 1024 KB →
+768 KB in `muse_apps.c`, minimum budget untouched. New build:
+
+- Size: 2,822,144 bytes
+- SHA-256: `6cbc143700ccd056b46dd2ea967980401921335dfc340dd50b1840661357552e`
+- Same string checks pass (`settings.reset`, `app.install`).
+
+Expected budget on the board: ~1,225 KB. Fabio re-flashes the
+Arcade edition (the flasher now serves.2), then the install/run
+steps above proceed.
