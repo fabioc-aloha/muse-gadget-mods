@@ -127,8 +127,8 @@ static void fire(void) {
         float ca = cosf(s_ship_ang), sa = sinf(s_ship_ang);
         bullet_t *b = &s_bullets[i];
         b->alive = 1;
-        b->x = s_cx + ca * (s_ring - 16);
-        b->y = s_cy + sa * (s_ring - 16);
+        b->x = s_cx + ca * (s_ring - 20);
+        b->y = s_cy + sa * (s_ring - 20);
         b->vx = -ca * 400.0f;
         b->vy = -sa * 400.0f;
         s_fire_cool = 140;
@@ -149,7 +149,7 @@ static void spawn_alien(void) {
     }
 }
 
-static float alien_size(const alien_t *a) { return 6.0f + (a->rad / (float)s_ring) * 10.0f; }
+static float alien_size(const alien_t *a) { return 8.0f + (a->rad / (float)s_ring) * 14.0f; }
 
 static void game_over(void) {
     s_state = ST_OVER;
@@ -198,7 +198,7 @@ static void update(float dt, int32_t dt_ms) {
             float ax = s_cx + cosf(a->ang) * a->rad;
             float ay = s_cy + sinf(a->ang) * a->rad;
             float ddx = b->x - ax, ddy = b->y - ay;
-            float rr = alien_size(a) + 4.0f;
+            float rr = alien_size(a) + 5.0f;
             if (ddx * ddx + ddy * ddy <= rr * rr) {
                 a->alive = 0;
                 b->alive = 0;
@@ -241,27 +241,27 @@ static void draw(void) {
         int y = s_cy + (int)(sinf(a->ang) * a->rad);
         int r = (int)alien_size(a);
         cv_arc(cv, x, y, r, 3, 0, 360, (i & 1) ? COL_CORAL : COL_SLATE);
-        cv_rect(cv, x - 3, y - 3, 6, 6, 3, COL_PALE);
+        cv_rect(cv, x - 4, y - 4, 8, 8, 4, COL_PALE);
     }
 
     /* Bullets. */
     for (int i = 0; i < MAX_BULLETS; i++) {
         if (!s_bullets[i].alive) continue;
-        cv_rect(cv, (int)s_bullets[i].x - 3, (int)s_bullets[i].y - 3, 6, 6, 3, COL_GOLD);
+        cv_rect(cv, (int)s_bullets[i].x - 4, (int)s_bullets[i].y - 4, 8, 8, 4, COL_GOLD);
     }
 
     /* The ship: a triangle on the ring, nose to the centre. */
     {
         float ca = cosf(s_ship_ang), sa = sinf(s_ship_ang);
         float px = -sa, py = ca; /* tangent */
-        int nx = s_cx + (int)(ca * (s_ring - 21)), ny = s_cy + (int)(sa * (s_ring - 21));
-        int bx = s_cx + (int)(ca * (s_ring + 9)), by = s_cy + (int)(sa * (s_ring + 9));
+        int nx = s_cx + (int)(ca * (s_ring - 28)), ny = s_cy + (int)(sa * (s_ring - 28));
+        int bx = s_cx + (int)(ca * (s_ring + 12)), by = s_cy + (int)(sa * (s_ring + 12));
         cv_triangle(cv,
                     nx, ny,
-                    bx + (int)(px * 16), by + (int)(py * 16),
-                    bx - (int)(px * 16), by - (int)(py * 16),
+                    bx + (int)(px * 22), by + (int)(py * 22),
+                    bx - (int)(px * 22), by - (int)(py * 22),
                     COL_SAGE);
-        cv_rect(cv, s_cx + (int)(ca * s_ring) - 3, s_cy + (int)(sa * s_ring) - 3, 6, 6, 3, COL_PALE);
+        cv_rect(cv, s_cx + (int)(ca * s_ring) - 4, s_cy + (int)(sa * s_ring) - 4, 8, 8, 4, COL_PALE);
     }
 
     /* Breach flash. */
