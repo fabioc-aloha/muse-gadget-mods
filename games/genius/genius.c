@@ -53,6 +53,8 @@ static int s_len;        /* current sequence length */
 static int s_show_idx;   /* playback position */
 static int s_in_idx;     /* player position */
 static int s_lit = -1;   /* pad lit right now, -1 none */
+static int32_t s_lit_until; /* a touched pad stays lit at least this long */
+static int s_held = -1;  /* pad under the finger during input */
 static int32_t s_phase_t0; /* when the current show step phase began */
 static int s_phase_on;   /* show step: 1 lit phase, 0 gap phase */
 static int32_t s_state_t0; /* when the state began (clear/over timing) */
@@ -119,7 +121,7 @@ static void game_over(int32_t now) {
         s_best = s_len - 1;
         save_best();
     }
-    tone(140.0f, 320.0f, 65.0f);
+    tone(120.0f, 900.0f, 70.0f);
     s_lit = -1;
     s_state = ST_OVER;
     s_state_t0 = now;
@@ -148,7 +150,7 @@ static void draw(int32_t now) {
     /* Pads: big filled wedges, like the toy - from the center disc
      * almost to the bezel, with a black cross of gaps between them. */
     int attract = (int)(now / 500) % 4;
-    int over_flash = s_state == ST_OVER && now - s_state_t0 < 600;
+    int over_flash = s_state == ST_OVER && now - s_state_t0 < 900;
     for (int i = 0; i < 4; i++) {
         int lit = (s_lit == i);
         if (s_state == ST_TITLE && attract == i) lit = 1;
@@ -225,12 +227,15 @@ GADGET_EXPORT(on_event) void on_event(int32_t type, int32_t a, int32_t b) {
     if (type == EV_TOUCH_DOWN) {
         int pad = pad_at((int)a, (int)b);
         if (s_state == ST_TITLE || s_state == ST_OVER) {
-            if (now - s_state_t0 > 400 || s_state == ST_TITLE) start_game(now);
+            if (now - s_state_t0 > 900 || s_state == ST_TITLE) start_game(now);
             return;
         }
         if (s_state != ST_INPUT || pad < 0) return;
         if (pad == s_seq[s_in_idx]) {
-            tone(PAD_HZ[pad], 160.0f, 55.0f);
+            s_lit = pad;
+            s_lit_until = now + 200;
+            s_held = pad;
+            tone(PAD_HZ[pad], 200.0f, 55.0f);
             s_in_idx++;
             if (s_in_idx >= s_len) {
                 tone(660.0f, 90.0f, 50.0f);
@@ -243,9 +248,16 @@ GADGET_EXPORT(on_event) void on_event(int32_t type, int32_t a, int32_t b) {
         }
         return;
     }
+    if (type == EV_TOUCH_UP) {
+        if (s_held >= 0) {
+            s_held = -1;
+            if (now >= s_lit_until) s_lit = -1;
+        }
+        return;
+    }
     if (type == EV_BUTTON && a == BUTTON_PRIMARY && b == BTN_DOWN) {
         if (s_state == ST_TITLE) start_game(now);
-        else if (s_state == ST_OVER && now - s_state_t0 > 400) start_game(now);
+        else if (s_state == ST_OVER && now - s_state_t0 > 900) start_game(now);
     }
 }
 
@@ -269,6 +281,8 @@ GADGET_EXPORT(on_frame) void on_frame(int32_t now_ms) {
                 s_phase_t0 = now_ms;
             }
         }
+    } else if (s_state == ST_INPUT) {
+        if (s_lit >= 0 && s_held < 0 && now_ms >= s_lit_until) s_lit = -1;
     } else if (s_state == ST_CLEAR) {
         s_lit = -1;
         if (now_ms - s_state_t0 >= 800) start_round(now_ms);
