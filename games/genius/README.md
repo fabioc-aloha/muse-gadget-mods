@@ -20,6 +20,6 @@ run. (The name is the one this game carries in Brazil.)
 ## Build
 
 `genius.c` compiles with the SDK app builder (zig cc, Wasm) into
-`app.wasm` (6,305 bytes, sha256 066b0b512d2d2fdb...). Install and
+`app.wasm` (6,260 bytes, sha256 86616d0af1b6e77c...). Install and
 run from Muse with the gadget's app commands; no firmware change
 is needed beyond an apps-enabled build with the speaker.
