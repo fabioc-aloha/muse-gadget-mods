@@ -111,3 +111,9 @@ fire 990 Hz blip, kill 520 Hz pop, breach 140 Hz buzz, wave-up
 660→990 Hz, game-over 392→262→196 Hz. It finds the speaker with
 `dev_find` at start and plays silent on firmware without it.
 On-device sound is verified when Fabio flashes .3 and plays.
+
+On-device confirmation, 2026-12-03 13:10 ET: Fabio flashed .3;
+`device.guide` now lists the speaker capability with the tone
+action and its exact params, and the sound build of GYRE is
+installed and running (553 KB). Whether the tones sound right is
+Fabio's ear-check on the first shots.
