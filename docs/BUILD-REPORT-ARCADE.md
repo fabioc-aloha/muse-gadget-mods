@@ -79,3 +79,13 @@ Fix (`features/apps-memory-reserve/`): `RESERVE_BYTES` 1024 KB →
 Expected budget on the board: ~1,225 KB. Fabio re-flashes the
 Arcade edition (the flasher now serves.2), then the install/run
 steps above proceed.
+
+## On-device confirmation — 2026-12-03 12:52 ET
+
+Fabio flashed.2. GYRE (installed earlier, kept through the flash)
+launched via `app.run`: loaded in 118 ms, budget 1,216 KB, memory
+steady at 552 KB (peak 552 KB), state "running", frames advancing
+(24 → 121 over 10 s, about 10 fps — full-screen canvas redraws are
+the cost; playable, optimize only if it feels sluggish in hand).
+The game device works end to end: Muse writes a game, the gadget
+runs it.
