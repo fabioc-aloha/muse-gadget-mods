@@ -165,31 +165,30 @@ static void draw(int32_t now) {
     }
     cv_arc(cv, s_cx, s_cy, 113, 4, 0, 360, 0x23232B);
 
-    /* The middle carries only the brand and the step count, the
-     * pair centered on the disc as one block. Heights are probed
-     * with the canvas transparent: cv_text then returns the text
-     * height without drawing. */
-    int num;
-    if (s_state == ST_TITLE) num = s_best;
-    else if (s_state == ST_OVER) num = s_len - 1;
-    else num = s_len;
-    char numbuf[16];
-    put_int(numbuf, num);
-    cv_opa(cv, 0);
-    int hb = cv_text(cv, 0, 0, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
-    int hc = cv_text(cv, 0, 0, 200, FONT_48, COL_INK, TEXT_ALIGN_CENTER, numbuf);
-    cv_opa(cv, 255);
-    if (num > 0) {
-        int y0 = s_cy - (22 + hb + 6 + hc) / 2;
-        cv_arc(cv, s_cx, y0 + 8, 8, 8, 0, 360, 0xC0392B);
-        cv_arc(cv, s_cx, y0 + 8, 3, 3, 0, 360, 0xE8E8EC);
-        cv_text(cv, s_cx - 100, y0 + 22, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
-        cv_text(cv, s_cx - 100, y0 + 22 + hb + 6, 200, FONT_48, COL_INK, TEXT_ALIGN_CENTER, numbuf);
+    /* The middle emulates the toy's own panel: the emblem over the
+     * brand, two blue slider switches, the yellow-red-yellow button
+     * row and the red power slider, all decorative. No step count
+     * while playing; the final score appears here only at the end. */
+    cv_arc(cv, s_cx, s_cy - 62, 10, 3, 0, 360, 0xC0392B);
+    cv_arc(cv, s_cx, s_cy - 62, 4, 4, 0, 360, 0xC0392B);
+    cv_text(cv, s_cx - 100, s_cy - 50, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
+    if (s_state == ST_OVER) {
+        char numbuf[16];
+        put_int(numbuf, s_len - 1);
+        cv_text(cv, s_cx - 100, s_cy + 2, 200, FONT_48, COL_INK, TEXT_ALIGN_CENTER, numbuf);
     } else {
-        int y0 = s_cy - (22 + hb) / 2;
-        cv_arc(cv, s_cx, y0 + 8, 8, 8, 0, 360, 0xC0392B);
-        cv_arc(cv, s_cx, y0 + 8, 3, 3, 0, 360, 0xE8E8EC);
-        cv_text(cv, s_cx - 100, y0 + 22, 200, FONT_28, COL_INK, TEXT_ALIGN_CENTER, "genius");
+        /* Slider switches (light blue) with darker knobs. */
+        cv_rect(cv, s_cx - 60, s_cy + 2, 54, 16, 8, 0x7FB3D5);
+        cv_rect(cv, s_cx - 56, s_cy + 5, 14, 10, 5, 0x4A7CA5);
+        cv_rect(cv, s_cx + 6, s_cy + 2, 54, 16, 8, 0x7FB3D5);
+        cv_rect(cv, s_cx + 28, s_cy + 5, 14, 10, 5, 0x4A7CA5);
+        /* Button row: yellow, red, yellow. */
+        cv_arc(cv, s_cx - 32, s_cy + 38, 9, 9, 0, 360, 0xF5C542);
+        cv_arc(cv, s_cx, s_cy + 38, 9, 9, 0, 360, 0xC0392B);
+        cv_arc(cv, s_cx + 32, s_cy + 38, 9, 9, 0, 360, 0xF5C542);
+        /* Power slider (red). */
+        cv_rect(cv, s_cx - 18, s_cy + 60, 36, 14, 7, 0xC0392B);
+        cv_rect(cv, s_cx + 4, s_cy + 63, 10, 8, 4, 0x7E241C);
     }
 }
 
