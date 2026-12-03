@@ -103,6 +103,16 @@ shows instead of the pixel avatar:</p>
 
 <esp-web-install-button manifest="./manifest-clips.json?v=2026.12.2.11"></esp-web-install-button>
 
+<h2>Arcade edition</h2>
+<p>Everything in Standard, plus the WebAssembly apps system: Muse
+can install games and apps on the gadget, and you open them from the
+launcher (Apps, in Settings). After flashing, turn on
+<strong>Settings → Run apps</strong> (the gadget restarts), then ask
+Muse to install a game. First game: <strong>GYRE</strong>, a circular
+shooter — drag to steer, tap or press the top button to fire:</p>
+
+<esp-web-install-button manifest="./manifest-arcade.json?v=2026.12.3.1"></esp-web-install-button>
+
 <h2>Reset settings to defaults</h2>
 <p>Returns every gadget setting to its default (brightness, sleep,
 the pocket watch options, text size, avatar source, and the rest)
@@ -111,8 +121,8 @@ your Muse pairing, SDK token, Wi-Fi network, and passcode all stay.
 The gadget reboots itself right after. This talks to the gadget over
 the same USB cable, so close any other program using the serial port
 first (a terminal, the console script), and use Chrome or Edge.
-Needs firmware 2026.12.2.10 (Standard) or 2026.12.2.11 (Freddy clips
-edition) or newer. One heads-up: the avatar source is a setting, so
+Needs firmware 2026.12.2.10 (Standard), 2026.12.2.11 (Freddy clips
+edition), or 2026.12.3.1 (Arcade edition). One heads-up: the avatar source is a setting, so
 on the clips edition set <strong>Settings → Avatar → Source</strong>
 back to <strong>My Muse</strong> afterwards.</p>
 <p><button id="reset-settings" type="button">Reset settings to defaults</button></p>
