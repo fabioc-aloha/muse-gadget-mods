@@ -197,11 +197,13 @@ GADGET_EXPORT(on_start) void on_start(void) {
     s_cy = s_h / 2;
     s_rng = (uint32_t)sys_millis() | 1u;
 
-    s_canvas = ui_create(W_CANVAS, 0);
+    ui_set(UI_ROOT, P_BG_COLOR, COL_BG);
+    s_canvas = ui_create(W_CANVAS, UI_ROOT);
     ui_set(s_canvas, P_X, 0);
     ui_set(s_canvas, P_Y, 0);
     ui_set(s_canvas, P_WIDTH, s_w);
     ui_set(s_canvas, P_HEIGHT, s_h);
+    ui_set(s_canvas, P_CLICKABLE, 0);
 
     int32_t b = 0;
     if (state_load("best", &b, 4) == 4) s_best = (int)b;
