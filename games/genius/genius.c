@@ -52,7 +52,6 @@ static int s_len;        /* current sequence length */
 static int s_show_idx;   /* playback position */
 static int s_in_idx;     /* player position */
 static int s_lit = -1;   /* pad lit right now, -1 none */
-static int32_t s_lit_until;
 static int32_t s_phase_t0; /* when the current show step phase began */
 static int s_phase_on;   /* show step: 1 lit phase, 0 gap phase */
 static int32_t s_state_t0; /* when the state began (clear/over timing) */
@@ -152,7 +151,6 @@ static void draw(int32_t now) {
     for (int i = 0; i < 4; i++) {
         int lit = (s_lit == i);
         if (s_state == ST_TITLE && attract == i) lit = 1;
-        if (s_state == ST_CLEAR) lit = 1;
         int col = over_flash ? PAD_LIT[1] : (lit ? PAD_LIT[i] : PAD_DIM[i]);
         cv_arc(cv, s_cx, s_cy, 226, 136, PAD_CENTER[i] - 40, PAD_CENTER[i] + 40, col);
     }
@@ -163,18 +161,26 @@ static void draw(int32_t now) {
     }
     cv_arc(cv, s_cx, s_cy, 86, 3, 0, 360, 0x3A3A42);
 
-    /* The middle carries only the brand and the step count. */
-    int num = -1;
-    if (s_state == ST_TITLE) num = s_best > 0 ? s_best : -1;
+    /* The middle carries only the brand and the step count, the
+     * pair centered on the disc as one block. Heights are probed
+     * with the canvas transparent: cv_text then returns the text
+     * height without drawing. */
+    int num;
+    if (s_state == ST_TITLE) num = s_best;
     else if (s_state == ST_OVER) num = s_len - 1;
     else num = s_len;
     char numbuf[16];
-    if (num >= 0) {
-        cv_text(cv, s_cx - 100, s_cy - 44, 200, FONT_28, COL_PALE, 1, "genius");
-        put_int(numbuf, num);
-        cv_text(cv, s_cx - 100, s_cy - 2, 200, FONT_48, COL_PALE, 1, numbuf);
+    put_int(numbuf, num);
+    cv_opa(cv, 0);
+    int hb = cv_text(cv, 0, 0, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
+    int hc = cv_text(cv, 0, 0, 200, FONT_48, COL_PALE, TEXT_ALIGN_CENTER, numbuf);
+    cv_opa(cv, 255);
+    if (num > 0) {
+        int y0 = s_cy - (hb + 6 + hc) / 2;
+        cv_text(cv, s_cx - 100, y0, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
+        cv_text(cv, s_cx - 100, y0 + hb + 6, 200, FONT_48, COL_PALE, TEXT_ALIGN_CENTER, numbuf);
     } else {
-        cv_text(cv, s_cx - 100, s_cy - 16, 200, FONT_28, COL_PALE, 1, "genius");
+        cv_text(cv, s_cx - 100, s_cy - hb / 2, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
     }
 }
 
@@ -217,8 +223,6 @@ GADGET_EXPORT(on_event) void on_event(int32_t type, int32_t a, int32_t b) {
         }
         if (s_state != ST_INPUT || pad < 0) return;
         if (pad == s_seq[s_in_idx]) {
-            s_lit = pad;
-            s_lit_until = now + 200;
             tone(PAD_HZ[pad], 160.0f, 55.0f);
             s_in_idx++;
             if (s_in_idx >= s_len) {
@@ -258,8 +262,6 @@ GADGET_EXPORT(on_frame) void on_frame(int32_t now_ms) {
                 s_phase_t0 = now_ms;
             }
         }
-    } else if (s_state == ST_INPUT) {
-        if (s_lit >= 0 && now_ms >= s_lit_until) s_lit = -1;
     } else if (s_state == ST_CLEAR) {
         s_lit = -1;
         if (now_ms - s_state_t0 >= 800) start_round(now_ms);
