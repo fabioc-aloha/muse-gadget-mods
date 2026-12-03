@@ -25,7 +25,7 @@ Source: `gyre.c`, written against the gadget apps API 1.2
 
 ```sh
 python ~/gadget-sdk/build.py ~/workspace/gadgets/apps/gyre
-# -> app.wasm, 18,655 bytes, sha256 0b090dff13577815db...
+# -> app.wasm, 18,655 bytes, sha256 786cac4b791d39f50...
 ```
 
 The working copy Muse builds and installs from lives in

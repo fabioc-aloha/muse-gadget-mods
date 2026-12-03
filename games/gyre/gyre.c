@@ -46,6 +46,9 @@ typedef struct {
     float rad;   /* px from centre */
     float av;    /* angular velocity, rad/s */
     float rv;    /* radial velocity, px/s */
+    float rot;   /* tumble angle of the rock outline */
+    float rotv;  /* tumble speed, rad/s */
+    uint8_t shape[9]; /* jagged outline: radius % at 9 fixed angles */
 } alien_t;
 
 typedef struct {
@@ -154,6 +157,9 @@ static void spawn_alien(void) {
         a->rad = 6.0f;
         a->av = (0.25f + rndf() * 0.3f) * (rnd() & 1 ? 1.0f : -1.0f);
         a->rv = 22.0f + (float)(s_wave - 1) * 3.0f + rndf() * 10.0f;
+        a->rot = rndf() * 6.2831853f;
+        a->rotv = (0.4f + rndf() * 0.8f) * (rnd() & 1 ? 1.0f : -1.0f);
+        for (int k = 0; k < 9; k++) a->shape[k] = (uint8_t)(72 + rnd() % 47);
         return;
     }
 }
@@ -189,6 +195,7 @@ static void update(float dt, int32_t dt_ms) {
         if (!a->alive) continue;
         a->ang += a->av * dt;
         a->rad += a->rv * dt;
+        a->rot += a->rotv * dt;
         if (a->rad >= (float)s_ring - 4.0f) {
             a->alive = 0;
             s_flash = 220;
@@ -245,15 +252,30 @@ static void draw(void) {
     /* The ship's ring. */
     cv_arc(cv, s_cx, s_cy, s_ring, 1, 0, 360, COL_RING);
 
-    /* Aliens: a ring body with a pale core, growing as they approach. */
+    /* Asteroids: jagged tumbling rocks. Each carries a fixed
+     * 9-point outline from spawn; the tumble advances per frame. */
     for (int i = 0; i < MAX_ALIENS; i++) {
         alien_t *a = &s_aliens[i];
         if (!a->alive) continue;
         int x = s_cx + (int)(cosf(a->ang) * a->rad);
         int y = s_cy + (int)(sinf(a->ang) * a->rad);
-        int r = (int)alien_size(a);
-        cv_arc(cv, x, y, r, 3, 0, 360, (i & 1) ? COL_CORAL : COL_SLATE);
-        cv_rect(cv, x - 5, y - 5, 10, 10, 5, COL_PALE);
+        float r = alien_size(a);
+        int col = (i & 1) ? COL_CORAL : COL_SLATE;
+        int px[9], py[9];
+        for (int k = 0; k < 9; k++) {
+            float aa = a->rot + (float)k * 0.698132f;
+            float rr = r * (float)a->shape[k] / 100.0f;
+            px[k] = x + (int)(cosf(aa) * rr);
+            py[k] = y + (int)(sinf(aa) * rr);
+        }
+        for (int k = 0; k < 9; k++) {
+            int k2 = (k + 1) % 9;
+            cv_line(cv, px[k], py[k], px[k2], py[k2], 3, col);
+        }
+        float ca = cosf(a->rot + 0.7f), sa = sinf(a->rot + 0.7f);
+        cv_arc(cv, x + (int)(ca * r * 0.35f), y + (int)(sa * r * 0.35f), 3, 2, 0, 360, COL_LAV);
+        ca = cosf(a->rot + 2.6f); sa = sinf(a->rot + 2.6f);
+        cv_arc(cv, x + (int)(ca * r * 0.45f), y + (int)(sa * r * 0.45f), 2, 2, 0, 360, COL_LAV);
     }
 
     /* Bullets. */
