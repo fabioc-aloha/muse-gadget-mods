@@ -284,7 +284,9 @@ GADGET_EXPORT(on_frame) void on_frame(int32_t now_ms) {
     } else if (s_state == ST_INPUT) {
         if (s_lit >= 0 && s_held < 0 && now_ms >= s_lit_until) s_lit = -1;
     } else if (s_state == ST_CLEAR) {
-        s_lit = -1;
+        /* The final pad of the sequence keeps its light until its
+         * time runs out, like every other touch. */
+        if (s_lit >= 0 && s_held < 0 && now_ms >= s_lit_until) s_lit = -1;
         if (now_ms - s_state_t0 >= 800) start_round(now_ms);
     }
     draw(now_ms);
