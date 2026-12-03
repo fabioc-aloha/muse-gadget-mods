@@ -1,7 +1,8 @@
 # GYRE
 
 A circular shooter for the gadget's round screen, in the spirit of
-Gyruss (Konami, 1983). The ship rides a ring near the rim; aliens
+Gyruss (Konami, 1983). Status: signed off by Fabio on 2026-12-03 as
+a solid version (sound effects, jagged tumbling-rock asteroids). The ship rides a ring near the rim; aliens
 spawn at the center and spiral outward. Shoot them before they cross
 your ring — a crossing costs one of three hull pips.
 
