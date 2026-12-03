@@ -164,7 +164,7 @@ static void draw(int32_t now) {
     for (int rr = 110; rr > 0; rr -= 30) {
         cv_arc(cv, s_cx, s_cy, rr, 34, 0, 360, 0x1F1F24);
     }
-    for (int dy = 66; dy <= 108; dy += 4) {
+    for (int dy = -22; dy <= 108; dy += 4) {
         int half = (int)sqrtf(12100.0f - (float)(dy * dy));
         cv_line(cv, s_cx - half, s_cy + dy, s_cx + half, s_cy + dy, 4, 0xB9BDC7);
     }
@@ -175,25 +175,26 @@ static void draw(int32_t now) {
      * (two blue sliders, the yellow-red-yellow buttons, the red
      * power slider), all decorative. No step count while playing;
      * the final score appears under the brand only at the end. */
-    cv_arc(cv, s_cx, s_cy - 62, 10, 3, 0, 360, 0xC0392B);
-    cv_arc(cv, s_cx, s_cy - 62, 4, 4, 0, 360, 0xC0392B);
-    cv_text(cv, s_cx - 100, s_cy - 50, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
+    cv_arc(cv, s_cx, s_cy - 84, 10, 3, 0, 360, 0xC0392B);
+    cv_arc(cv, s_cx, s_cy - 84, 4, 4, 0, 360, 0xC0392B);
+    cv_text(cv, s_cx - 100, s_cy - 68, 200, FONT_28, COL_PALE, TEXT_ALIGN_CENTER, "genius");
     if (s_state == ST_OVER) {
         char numbuf[16];
         put_int(numbuf, s_len - 1);
-        cv_text(cv, s_cx - 100, s_cy + 2, 200, FONT_48, COL_PALE, TEXT_ALIGN_CENTER, numbuf);
+        cv_text(cv, s_cx - 100, s_cy + 15, 200, FONT_48, COL_INK, TEXT_ALIGN_CENTER, numbuf);
     } else {
         /* Slider switches (light blue) with darker knobs. */
-        cv_rect(cv, s_cx - 58, s_cy + 71, 52, 13, 6, 0x7FB3D5);
-        cv_rect(cv, s_cx - 54, s_cy + 74, 12, 8, 4, 0x4A7CA5);
-        cv_rect(cv, s_cx + 6, s_cy + 71, 52, 13, 6, 0x7FB3D5);
-        cv_rect(cv, s_cx + 28, s_cy + 74, 12, 8, 4, 0x4A7CA5);
-        /* Button row: yellow, red, yellow; then the power slider. */
-        cv_arc(cv, s_cx - 46, s_cy + 97, 6, 6, 0, 360, 0xF5C542);
-        cv_arc(cv, s_cx - 33, s_cy + 97, 6, 6, 0, 360, 0xC0392B);
-        cv_arc(cv, s_cx - 20, s_cy + 97, 6, 6, 0, 360, 0xF5C542);
-        cv_rect(cv, s_cx + 2, s_cy + 91, 48, 12, 6, 0xC0392B);
-        cv_rect(cv, s_cx + 34, s_cy + 94, 10, 7, 3, 0x7E241C);
+        cv_rect(cv, s_cx - 60, s_cy + 0, 54, 16, 8, 0x7FB3D5);
+        cv_rect(cv, s_cx - 56, s_cy + 3, 14, 10, 5, 0x4A7CA5);
+        cv_rect(cv, s_cx + 6, s_cy + 0, 54, 16, 8, 0x7FB3D5);
+        cv_rect(cv, s_cx + 28, s_cy + 3, 14, 10, 5, 0x4A7CA5);
+        /* Button row: yellow, red, yellow. */
+        cv_arc(cv, s_cx - 32, s_cy + 44, 9, 9, 0, 360, 0xF5C542);
+        cv_arc(cv, s_cx, s_cy + 44, 9, 9, 0, 360, 0xC0392B);
+        cv_arc(cv, s_cx + 32, s_cy + 44, 9, 9, 0, 360, 0xF5C542);
+        /* Power slider (red). */
+        cv_rect(cv, s_cx - 18, s_cy + 72, 36, 14, 7, 0xC0392B);
+        cv_rect(cv, s_cx + 4, s_cy + 75, 10, 8, 4, 0x7E241C);
     }
 }
 
