@@ -50,8 +50,11 @@ idf.py -B build -DIDF_TARGET=esp32s3 build
 
 Release 2026.12.23.2: 721,344 bytes, SHA-256
 `d8ed59a2243473274b1508bbbe2bb63a4cec49f504ad1d7d11033a13bd5977f7`,
-published as `firmware/muse-gadget-games-175c.bin` with
-`flasher/manifest-games.json`.
+published as `firmware/muse-gadget-games-175c-2026.12.23.2.bin`
+with `flasher/manifest-games.json`. Firmware files carry their
+version in the filename (Fabio's rule, 2026-12-23, after a stale
+browser cache flashed the previous build): a new version is
+always a new URL, so no cache can serve old bytes.
 
 Build history: the first build failed on three ESP-IDF v6 API
 shapes in `main.c` (the transfer-done callback lives on the panel
