@@ -1,0 +1,21 @@
+--- a/esp32/components/muse/CMakeLists.txt
++++ b/esp32/components/muse/CMakeLists.txt
+@@ -38,6 +38,7 @@
+         "muse_mic_ring.c"
+         "muse_turn_dot.c"
+         "muse_clock.c"
++        "muse_watchface.c"
+         "muse_audio.c"
+         "muse_spk_dsp.c"        # the speech chain (muse_board_t.speaker_speech_chain)
+         "muse_audio_dma.c"
+@@ -190,6 +191,10 @@
+     if(CONFIG_MUSE_BOARD_WAVESHARE_S3_175C OR CONFIG_MUSE_BOARD_WAVESHARE_S3_175)
+         # One driver: the 1.75 differs only in pins (its BSP's) and its PWR key.
+         list(APPEND srcs "boards/board_waveshare_s3_175c.c" "boards/muse_lcd_bands.c")
++        if(CONFIG_CAPABILITIES_REGISTRY)
++            # The accel capability in board_capabilities.c feeds this detector.
++            list(APPEND srcs "boards/imu_events.c")
++        endif()
+     elseif(CONFIG_MUSE_BOARD_OSTB_ECHOEAR_2ST)
+         list(APPEND srcs "boards/board_ostb_echoear_2st.c")
+     elseif(CONFIG_MUSE_BOARD_RETERMINAL_STICKY)

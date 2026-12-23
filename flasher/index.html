@@ -43,7 +43,7 @@
 <body>
 <h1>🐶 Muse Gadget Mods Flasher</h1>
 <p>Custom firmware for Fabio's Waveshare ESP32-S3-Touch-AMOLED-1.75C
-gadget, in two editions. Pick one:</p>
+gadget, in several editions. Pick one:</p>
 <ul>
   <li><strong>Standard</strong>: the regular Muse pixel avatar, live
       voice, and our feature work (the pocket watch idle face today,
@@ -111,7 +111,22 @@ launcher (Apps, in Settings). After flashing, turn on
 Muse to install a game. First game: <strong>GYRE</strong>, a circular
 shooter — drag to steer, tap or press the top button to fire:</p>
 
-<esp-web-install-button manifest="./manifest-arcade.json?v=2026.12.3.3"></esp-web-install-button>
+<esp-web-install-button manifest="./manifest-arcade.json?v=2026.12.23.1"></esp-web-install-button>
+
+<h2>Games edition</h2>
+<p>A dedicated games firmware: <strong>no Muse at all</strong>. The
+gadget boots straight into the Freddy's Arcade launcher with one
+native game, <strong>Snow Globe</strong> — no Wasm sandbox, so it
+renders at native speed (an fps counter on screen proves it), the
+motion sensor runs at full rate so shaking and tilting work, and the
+chime is real synthesized audio. Tap or swipe to stir the snow,
+shake the gadget, and long-press inside the game to return to the
+launcher. It needs no token, no pairing, and no Wi-Fi. While it is on
+the board the gadget does not appear in the Muse app and has no
+voice; installing the Arcade edition above brings Muse back, in the
+same one step.</p>
+
+<esp-web-install-button manifest="./manifest-games.json?v=2026.12.23.1"></esp-web-install-button>
 
 <h2>Reset settings to defaults</h2>
 <p>Returns every gadget setting to its default (brightness, sleep,

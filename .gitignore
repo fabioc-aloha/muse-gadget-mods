@@ -6,3 +6,10 @@ sdk-main.tar.gz
 # Freddy clip sources and pack: personal avatar assets, kept out of git
 clips-src/
 clips/
+
+# Games firmware build outputs: the repo carries its sources, not
+# the build tree, the generated sdkconfig, or the copied components.
+games-fw/build/
+games-fw/managed_components/
+games-fw/sdkconfig
+games-fw/dependencies.lock

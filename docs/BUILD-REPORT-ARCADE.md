@@ -117,3 +117,35 @@ On-device confirmation, 2026-12-03 13:10 ET: Fabio flashed .3;
 action and its exact params, and the sound build of GYRE is
 installed and running (553 KB). Whether the tones sound right is
 Fabio's ear-check on the first shots.
+
+## Addendum — 2026.12.23.1, accelerometer for apps (2026-12-23)
+
+Fabio, playing the Snow Globe cartridge: "Need to increase frame
+rate. Also, shaking is not working." The frame rate is the Wasm
+platform ceiling (~9 fps measured on GYRE the same day; the globe
+went 5.4 → 7.0 fps after trimming draw calls). The shaking had a
+root cause: no `accel` capability is registered on this board, so
+the app's `dev_find("accel")` returned -1. Feature 004
+(`features/accel-capability/`) registers it in
+`board_capabilities.c` off the board's QMI8658 `motion_read` hook,
+feeding the shared `imu_events` detector; the muse component's
+CMakeLists now compiles `boards/imu_events.c` for the Waveshare
+1.75 boards. The Muse driver samples at 21 Hz, so the detector
+wants a firm shake.
+
+- Size: 2,822,144 bytes
+- SHA-256: `1544bfd23fd093a690d4f869e5a218f398db5e95834aa97a9129a42bd55af517`
+- String check: the descriptor "Accelerometer (QMI8658)" is
+  present in the binary.
+
+Same day, the dedicated Games edition firmware (no Muse stack,
+native Snow Globe, IMU at 125 Hz) shipped as 2026.12.23.1; see
+`games-fw/`.
+
+On-device state, 2026-12-23: Fabio's board was fully erased during
+a flash that morning (the ROM log showed `invalid header:
+0xffffffff` in a loop), restored with the official flasher's stock
+firmware, and reflashed with Arcade 2026.12.3.3. The token and
+pairing were wiped by the erase and still need redoing, so
+on-device confirmation of this build (device.guide lists accel;
+Snow Globe shake test) waits on that.

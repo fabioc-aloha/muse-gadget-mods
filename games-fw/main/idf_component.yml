@@ -1,0 +1,11 @@
+## Games firmware spike: every dependency is pinned to the Muse
+## SDK's already-downloaded managed components, so the build works
+## offline and matches the versions the Muse firmware runs.
+dependencies:
+  idf: ">=6.0"
+  lvgl/lvgl:
+    override_path: "../../sdk/esp32/managed_components/lvgl__lvgl"
+  waveshare/esp32_s3_touch_amoled_1_75c:
+    override_path: "../../sdk/esp32/managed_components/waveshare__esp32_s3_touch_amoled_1_75c"
+  espressif/esp_codec_dev:
+    override_path: "../../sdk/esp32/managed_components/espressif__esp_codec_dev"

@@ -32,7 +32,7 @@ GADGET_MANIFEST("{\"api\":\"1.2\",\"name\":\"snowglobe\",\"title\":\"Snow Globe\
 #define COL_INK    0x33506B
 #define COL_MOON   0xF2E8C9
 
-#define FLAKES 240
+#define FLAKES 180
 
 typedef struct {
     float x, y, vx, vy, r, rest_y, sway;
@@ -51,6 +51,7 @@ static float s_wind;          /* sideways lean from tilt, px/s */
 static int32_t s_stir_ms;     /* when the last stir began */
 static int s_chime_stage;     /* next chime note to play, 3 = done */
 static int s_touch_x, s_touch_y;
+static int s_stirred;
 
 static uint32_t rnd(void) {
     s_rng = s_rng * 1103515245u + 12345u;
@@ -82,6 +83,7 @@ static void stir(float kick_x, int32_t now) {
     }
     s_stir_ms = now;
     s_chime_stage = 0;
+    s_stirred = 1;
 }
 
 static void init_flakes(void) {
@@ -140,20 +142,16 @@ static void pine(int32_t cv, int x, int base_y, int scale_pct, int col) {
 static void draw(int32_t now) {
     int32_t cv = s_canvas;
     cv_fill(cv, COL_SKY);
-    /* Soft glow behind the tree. */
-    for (int rr = 190; rr > 40; rr -= 50) {
-        cv_arc(cv, s_cx, s_cy - 20, rr, 52, 0, 360, 0x102A47);
-    }
 
     /* Stars, fixed pattern. */
     uint32_t sr = 424242u;
-    for (int i = 0; i < 70; i++) {
+    for (int i = 0; i < 44; i++) {
         sr = sr * 1103515245u + 12345u;
         int sx = 30 + (int)((sr >> 16) % (uint32_t)(s_w - 60));
         sr = sr * 1103515245u + 12345u;
         int sy = 24 + (int)((sr >> 16) % 210u);
-        int tw = ((now / 600) + i) % 5 == 0 ? 2 : 1;
-        cv_arc(cv, sx, sy, tw + 1, tw + 1, 0, 360, COL_PALE);
+        int tw = ((now / 600) + i) % 5 == 0 ? 3 : 2;
+        cv_rect(cv, sx, sy, tw, tw, 0, COL_PALE);
     }
 
     /* Moon with a bite taken out. */
@@ -161,12 +159,12 @@ static void draw(int32_t now) {
     cv_arc(cv, s_cx + 132, 94, 23, 23, 0, 360, COL_SKY);
 
     /* Snow ground: chord lines following the dome. */
-    for (int y = s_cy + 126; y < s_h; y += 3) {
+    for (int y = s_cy + 126; y < s_h; y += 6) {
         float dy = (float)(y - s_cy);
         float half2 = (float)(s_cx * s_cx) - dy * dy;
         if (half2 < 0) continue;
         int half = (int)sqrtf(half2);
-        cv_line(cv, s_cx - half, y, s_cx + half, y, 3, COL_GROUND);
+        cv_line(cv, s_cx - half, y, s_cx + half, y, 6, COL_GROUND);
     }
 
     /* Side pines, then the main tree. */
@@ -198,13 +196,15 @@ static void draw(int32_t now) {
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
         int r = (int)(f->r + 0.5f);
-        cv_arc(cv, (int)f->x, (int)f->y, r, r, 0, 360, COL_SNOW);
+        cv_rect(cv, (int)f->x - r, (int)f->y - r, 2 * r, 2 * r, r - 1, COL_SNOW);
     }
 
     cv_text(cv, s_cx - 130, 34, 260, FONT_28, COL_PALE,
             TEXT_ALIGN_CENTER, "Merry Christmas");
-    cv_text(cv, s_cx - 90, s_h - 52, 180, FONT_20, COL_INK,
-            TEXT_ALIGN_CENTER, "shake me");
+    if (!s_stirred) {
+        cv_text(cv, s_cx - 90, s_h - 52, 180, FONT_20, COL_INK,
+                TEXT_ALIGN_CENTER, "shake me");
+    }
 }
 
 GADGET_EXPORT(on_start) void on_start(void) {

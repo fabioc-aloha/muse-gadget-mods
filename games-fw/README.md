@@ -1,0 +1,84 @@
+# Games firmware (dedicated arcade, no Muse)
+
+A standalone ESP-IDF firmware for the Waveshare
+ESP32-S3-Touch-AMOLED-1.75C that hosts games natively: no Muse
+stack, no voice, no pairing, no token. It boots into the Freddy's
+Arcade launcher. Fabio approved the spike on 2026-12-23 ("Can we
+use a firmware just to host the games and not muse? Simplify the
+firmware and use all hardware capabilities").
+
+First game: **Snow Globe**, a native port of the Wasm cartridge.
+Same scene and physics, but rendered by a hand-rolled RGB565
+rasterizer straight into the canvas buffer, with the QMI8658
+polled at 125 Hz (the Muse firmware samples it at 21 Hz) and
+ES8311 tone synthesis for the chime. An on-screen fps counter is
+the spike's proof: the Wasm platform ceiling measured ~9 fps;
+native should be far above it. On-device numbers are Fabio's to
+read off the screen.
+
+## Layout
+
+- `main/main.c`: boot (BSP panel + touch, LVGL with two full-frame
+  PSRAM buffers, render mode FULL), the launcher screen, screen
+  switching.
+- `main/snowglobe.c`: the game; canvas events stir, an IMU task
+  feeds the shared `imu_events` detector for shake and tilt wind;
+  long-press exits to the launcher.
+- `main/qmi8658.c`: the Muse driver's register sequence with one
+  change, CTRL2 = 0x06 (125 Hz) instead of 0x0d (21 Hz).
+- `main/imu_events.c`: verbatim copy from the SDK boards folder
+  (Apache license header intact).
+- `main/tone.c`: ES8311 playback through the BSP codec, queue +
+  worker, sine bursts with raised-cosine fades; same clamps as
+  the speaker capability (hz 100..8000, ms 1..2000, volume 0..100).
+- `partitions.csv`: verbatim copy of the Muse partition table,
+  so this firmware is an app-only flash at 0x20000 (ota_0, 4 MB)
+  over the existing Muse bootloader, and flashing any Muse
+  edition back is the same one step.
+- `main/idf_component.yml`: pins lvgl, the Waveshare BSP, and
+  esp_codec_dev by `override_path` into the SDK's
+  `managed_components/`, so the build is offline and
+  version-matched to the Muse firmware.
+
+## Build
+
+```sh
+. ~/esp/esp-idf-v6/export.sh
+cd games-fw
+idf.py -B build -DIDF_TARGET=esp32s3 build
+```
+
+Release 2026.12.23.1: 721,344 bytes, SHA-256
+`66560f3ae2dd13cf521fc8a75c41c204e30a90d9a67b942a7785f6257de1881c`,
+published as `firmware/muse-gadget-games-175c.bin` with
+`flasher/manifest-games.json`.
+
+Build history: the first build failed on three ESP-IDF v6 API
+shapes in `main.c` (the transfer-done callback lives on the panel
+IO handle, not the panel; touch needs `bsp/touch.h`; plus a format
+slip in the fps label). Fixed against the real headers; the
+rebuild was clean.
+
+## Known unverified risks (first flash)
+
+- The spike does not port Muse's AXP2101 PMU init; it assumes the
+  power rails default on. If the panel stays dark, port the
+  minimal PMU enable sequence next.
+- LVGL 9 API usage compiled clean; on-screen behavior (launcher,
+  canvas, exit long-press) is verified only when Fabio flashes it.
+
+## Phase 2 (planned, Fabio 2026-12-23: "plan the wifi later")
+
+Wi-Fi, after the spike proves itself on the board:
+
+- Join CorreaNET using the credentials already in the board's
+  NVS from the Muse provisioning.
+- OTA updates over the dual ota_0/ota_1 slots: new game builds
+  arrive without USB. Note the packaging difference: native games
+  are compiled in, so a new game is a new firmware image, not a
+  cartridge.
+- A small LAN control server at the gadget's reserved
+  192.168.1.127 (start a game, status), drivable from Freddy's VM.
+- While this firmware is on the board the gadget is not a Muse
+  device: no app presence, no voice. Flashing Arcade back
+  restores all of that.

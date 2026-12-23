@@ -1,0 +1,256 @@
+--- a/esp32/components/muse/board_capabilities.c
++++ b/esp32/components/muse/board_capabilities.c
+@@ -55,9 +55,253 @@
+     .read = battery_read,
+ };
+ 
++#ifdef ESP_PLATFORM
++/* The well-known speaker, exactly as components/muse_apps/sdk/api/api.json
++ * has it (mods addition: upstream defines the device but no board
++ * registers it). A board with mic_init has no speaker (muse_board.h),
++ * so registration is gated on its absence. Tones are synthesized on a
++ * small worker task: the registry contract says a driver's call starts
++ * a slow action and returns, never blocks. The voice layer owns the
++ * audio power-off transitions, so the worker powers the codec on and
++ * leaves it; a tone requested during a voice call is dropped. */
++#include "muse_motion.h"
++#include "muse_audio.h"
++#include "muse_voice.h"
++
++#include "freertos/FreeRTOS.h"
++#include "freertos/queue.h"
++#include "freertos/task.h"
++
++#include <math.h>
++
++static const capability_field_t s_tone_params[] = {
++    {"hz", "Hz", 100, 8000},
++    {"ms", "ms", 1, 2000},
++    {"volume", "%", 0, 100},
++};
++
++static const capability_action_t s_speaker_actions[] = {
++    {.name = "tone", .desc = "Plays a tone.", .params = s_tone_params, .n_params = 3, .text = false},
++};
++
++typedef struct {
++    float hz;
++    int ms;
++    float volume;
++} tone_req_t;
++
++static QueueHandle_t s_tone_q;
++
++static void tone_task(void *arg)
++{
++    (void)arg;
++    static int16_t buf[MUSE_AUDIO_CHUNK];
++    tone_req_t r;
++    while (true) {
++        if (xQueueReceive(s_tone_q, &r, portMAX_DELAY) != pdTRUE) {
++            continue;
++        }
++        if (muse_voice_in_call()) {
++            continue;
++        }
++        muse_audio_power(true);
++        size_t total = (size_t)r.ms * MUSE_AUDIO_RATE / 1000;
++        size_t fade = MUSE_AUDIO_RATE / 200; /* 5 ms, keeps the ends click-free */
++        float amp = r.volume / 100.0f * 0.5f * 32767.0f;
++        float step = 2.0f * (float)M_PI * r.hz / MUSE_AUDIO_RATE;
++        float phase = 0;
++        size_t done = 0;
++        while (done < total) {
++            size_t n = total - done > MUSE_AUDIO_CHUNK ? MUSE_AUDIO_CHUNK : total - done;
++            for (size_t i = 0; i < n; i++) {
++                size_t pos = done + i;
++                float env = 1.0f;
++                if (pos < fade) {
++                    env = (float)pos / (float)fade;
++                } else if (total - pos < fade) {
++                    env = (float)(total - pos) / (float)fade;
++                }
++                buf[i] = (int16_t)(amp * env * sinf(phase));
++                phase += step;
++                if (phase > 2.0f * (float)M_PI) {
++                    phase -= 2.0f * (float)M_PI;
++                }
++            }
++            if (muse_audio_write(buf, n) != ESP_OK) {
++                break;
++            }
++            done += n;
++        }
++        muse_audio_write_end();
++    }
++}
++
++static int speaker_call(const capability_t *dev, int action, const float *params, int n_params,
++                        const char *text)
++{
++    (void)dev;
++    (void)text;
++    if (action != 0 || muse_voice_in_call()) {
++        return -1;
++    }
++    tone_req_t r = {
++        .hz = n_params > 0 && params[0] > 0 ? params[0] : 880.0f,
++        .ms = n_params > 1 && params[1] > 0 ? (int)params[1] : 120,
++        .volume = n_params > 2 ? params[2] : 60.0f,
++    };
++    if (r.hz < 100) r.hz = 100;
++    if (r.hz > 8000) r.hz = 8000;
++    if (r.ms < 1) r.ms = 1;
++    if (r.ms > 2000) r.ms = 2000;
++    if (r.volume < 0) r.volume = 0;
++    if (r.volume > 100) r.volume = 100;
++    if (r.volume == 0) {
++        return 0;
++    }
++    if (!s_tone_q) {
++        s_tone_q = xQueueCreate(8, sizeof(tone_req_t));
++        if (!s_tone_q || xTaskCreate(tone_task, "tone", 4096, NULL, 5, NULL) != pdPASS) {
++            return -1;
++        }
++    }
++    return xQueueSend(s_tone_q, &r, 0) == pdTRUE ? 0 : -1;
++}
++
++
++/* The well-known accel, exactly as components/muse_apps/sdk/api/api.json
++ * has it, for boards whose muse_board_t carries motion hooks (the
++ * QMI8658 IMU on the Waveshare 1.75C; boards with a BMI270 register
++ * their own from boards/bmi270_device.c). The chip is shared with
++ * muse_motion (lift wake, face-down quiet): this driver enables it
++ * while an app has the device open, reads samples, feeds them to the
++ * shared imu_events detector (boards/imu_events.c), and pushes
++ * readings to the apps runtime. Samples arrive in milli-g in the
++ * chip's frame; on the 1.75C the chip's z is the screen's z (face up
++ * reads about +1 g, as muse_motion_core's poses assume). */
++#include "boards/imu_events.h"
++
++static const capability_field_t s_accel_fields[] = {
++    {"x", "g", -8, 8},
++    {"y", "g", -8, 8},
++    {"z", "g", -8, 8},
++};
++static const char *const s_accel_events[] = {"tap", "double_tap", "shake", "face_up", "face_down"};
++
++static volatile bool s_accel_open;
++static volatile int s_accel_rate;
++static float s_accel_latest[3];
++static volatile bool s_accel_have;
++static imu_events_t s_accel_detector;
++static bool s_accel_task_up;
++
++static void accel_task(void *arg);
++
++static int accel_read(const capability_t *dev, float *values)
++{
++    (void)dev;
++    if (!s_accel_have) return -1;
++    values[0] = s_accel_latest[0];
++    values[1] = s_accel_latest[1];
++    values[2] = s_accel_latest[2];
++    return 3;
++}
++
++static int accel_start(const capability_t *dev, int rate_hz)
++{
++    (void)dev;
++    if (!s_accel_task_up) {
++        if (xTaskCreate(accel_task, "accel", 4096, NULL, 5, NULL) != pdPASS) return -1;
++        s_accel_task_up = true;
++    }
++    if (muse_board->motion_enable) muse_board->motion_enable(true);
++    s_accel_rate = rate_hz;
++    s_accel_open = true;
++    return 0;
++}
++
++static void accel_stop(const capability_t *dev)
++{
++    (void)dev;
++    s_accel_open = false;
++    s_accel_rate = 0;
++    /* Power the chip down only when the gesture layer is not using
++     * it; it re-enables on its own setting changes, not on reads. */
++#if CONFIG_MUSE_MOTION_GESTURES
++    if (!muse_motion_active() && muse_board->motion_enable) muse_board->motion_enable(false);
++#else
++    if (muse_board->motion_enable) muse_board->motion_enable(false);
++#endif
++}
++
++static const capability_t s_accel = {
++    .name = "accel",
++    .desc = "Accelerometer (QMI8658), in g: x right, y up, z out of the screen. Taps, shakes and lying flat "
++            "are told from its readings while it's open.",
++    .fields = s_accel_fields,
++    .n_fields = 3,
++    .rate = 21,
++    .events = s_accel_events,
++    .n_events = 5,
++    .read = accel_read,
++    .start = accel_start,
++    .stop = accel_stop,
++};
++
++static void accel_task(void *arg)
++{
++    (void)arg;
++    imu_events_init(&s_accel_detector);
++    for (;;) {
++        if (!s_accel_open) {
++            vTaskDelay(pdMS_TO_TICKS(150));
++            continue;
++        }
++        muse_motion_sample_t a;
++        esp_err_t err = muse_board->motion_read(&a);
++        if (err == ESP_ERR_NOT_FINISHED) {
++            vTaskDelay(pdMS_TO_TICKS(15));
++            continue;
++        }
++        if (err != ESP_OK) {
++            vTaskDelay(pdMS_TO_TICKS(250));
++            continue;
++        }
++        float v[3] = {a.x / 1000.0f, a.y / 1000.0f, a.z / 1000.0f};
++        s_accel_latest[0] = v[0];
++        s_accel_latest[1] = v[1];
++        s_accel_latest[2] = v[2];
++        s_accel_have = true;
++        unsigned ev = imu_events_feed(&s_accel_detector, v);
++        for (int i = 0; i < 5; i++) {
++            if (ev & (1u << i)) capabilities_registry_event(&s_accel, i);
++        }
++        if (s_accel_rate > 0) capabilities_registry_push(&s_accel, v, 3);
++        vTaskDelay(pdMS_TO_TICKS(40));
++    }
++}
++
++static const capability_t s_speaker = {
++    .name = "speaker",
++    .desc = "Beeps on the gadget's speaker; ERR_BUSY while Muse listens or speaks.",
++    .fields = NULL,
++    .n_fields = 0,
++    .actions = s_speaker_actions,
++    .n_actions = 1,
++    .call = speaker_call,
++};
++#endif /* ESP_PLATFORM */
++
+ void board_capabilities_init(void)
+ {
+     if (muse_board && muse_board->read_power) {
+         capabilities_registry_register(&s_battery);
+     }
++#ifdef ESP_PLATFORM
++    if (muse_board && !muse_board->mic_init) {
++        capabilities_registry_register(&s_speaker);
++    }
++    if (muse_board && muse_board->motion_read) {
++        capabilities_registry_register(&s_accel);
++    }
++#endif
+ }
