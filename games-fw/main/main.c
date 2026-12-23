@@ -58,6 +58,14 @@ static void (*s_stop_current)(void);
 static void (*s_primary_cb)(void);
 static bool s_in_game;
 
+/* Button work queued by the power task, consumed by the LVGL
+ * task. The power task never calls game code or LVGL directly:
+ * both are single-threaded with the LVGL task, and calling them
+ * from the power task wedged the whole device on .12 (GYRE's
+ * title-screen reset touching labels from the wrong task). */
+static volatile bool s_primary_pending;
+static volatile bool s_exit_pending;
+
 void games_set_primary_cb(void (*cb)(void))
 {
     s_primary_cb = cb;
@@ -103,7 +111,20 @@ static void lvgl_task(void *arg)
 {
     (void)arg;
     for (;;) {
-        if (!s_asleep) lv_timer_handler();
+        if (!s_asleep) {
+            /* Queued button work runs here, in LVGL context.
+             * Exit first: it clears the primary handler, so a
+             * fire queued by the same press is dropped. */
+            if (s_exit_pending) {
+                s_exit_pending = false;
+                show_launcher();
+            }
+            if (s_primary_pending) {
+                s_primary_pending = false;
+                if (s_in_game && s_primary_cb) s_primary_cb();
+            }
+            lv_timer_handler();
+        }
         vTaskDelay(pdMS_TO_TICKS(5));
     }
 }
@@ -134,12 +155,13 @@ static void screen_on(void)
 /* Poll the buttons and the idle timer. BOOT (bottom): a short
  * press toggles the screen (suppressed while a game is active);
  * a 1.5 s hold powers the device off in software. PWR (top):
- * its down edge is the running game's primary button, a short
- * press wakes, a 1.5 s hold inside a game returns to the
- * launcher, and the PMU's own 10 s hardware cutoff waits behind
- * all of it, armed in pmu_init. While the screen is off, LVGL
- * is paused and this task polls the touch controller directly
- * for a wake tap. */
+ * its down edge queues the running game's primary button, a
+ * short press wakes, a 1.5 s hold inside a game queues a return
+ * to the launcher, and the PMU's own 10 s hardware cutoff waits
+ * behind all of it, armed in pmu_init. This task only sets
+ * flags; the LVGL task does the actual game and screen work.
+ * While the screen is off, LVGL is paused and this task polls
+ * the touch controller directly for a wake tap. */
 static void power_task(void *arg)
 {
     (void)arg;
@@ -168,15 +190,15 @@ static void power_task(void *arg)
             if (pwr_since < 0) {
                 pwr_since = now;
                 s_last_activity_ms = now;
-                /* Down edge: the running game's primary button
-                 * (GYRE fire, Genius start). */
-                if (!s_asleep && s_in_game && s_primary_cb) s_primary_cb();
+                /* Down edge: queue the running game's primary
+                 * button (GYRE fire, Genius start). */
+                if (!s_asleep && s_in_game) s_primary_pending = true;
             }
-            /* Held 1.5 s inside a game: back to the launcher,
-             * once per press. */
+            /* Held 1.5 s inside a game: queue the return to
+             * the launcher, once per press. */
             if (s_in_game && !s_asleep && !pwr_exit_latched && now - pwr_since >= 1500) {
                 pwr_exit_latched = true;
-                show_launcher();
+                s_exit_pending = true;
             }
         } else {
             if (pwr_since >= 0 && now - pwr_since < 500 && s_asleep) screen_on();

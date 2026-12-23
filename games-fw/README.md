@@ -48,13 +48,24 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.12: 839,680 bytes, SHA-256
-`5e9e2578df64199756cd9b458a7f960c9e39ebd51a896167452ef396f4a1e720`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.12.bin`
+Release 2026.12.23.13: 839,760 bytes, SHA-256
+`455acfee44b4b3f0bbc7df879238d9c0dea549311e92d0d624e849fba18aee48`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.13.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .13 (same day): freeze fix. On .12, pressing the top
+button in GYRE froze the device and the buttons went dead.
+Cause: the power task called the game's primary handler and
+show_launcher() directly, and GYRE's title-screen reset touches
+LVGL labels; LVGL is single-threaded with the LVGL task, so the
+cross-task call wedged both tasks, and the power task dying is
+why the bottom button's power-off stopped answering too. The
+power task now only sets flags (s_primary_pending,
+s_exit_pending); the LVGL task consumes them in its own
+context, exit first. No game logic changed.
 
 Release .12 (same day): all three games baked in, plus two
 fixes from Fabio's .11 testing. GYRE and Genius are ported
