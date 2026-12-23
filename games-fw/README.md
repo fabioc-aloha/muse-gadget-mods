@@ -48,13 +48,24 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.8: 722,000 bytes, SHA-256
-`16f2e1fd99163b55b68f452c7876c53d9bbeecd7556d908970c843957f98f921`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.8.bin`
+Release 2026.12.23.9: 722,016 bytes, SHA-256
+`a9ebf17649bda95b20c782e14c47b31e4740e213e9cde15cff8ae7e87b661e06`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.9.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .9 (same day): the real-globe model, Fabio's call. The
+.8 parking still read as a conveyor on the sides and lost
+flakes when flipped. Now the glass is a floor on the whole
+circumference: a falling flake that reaches the rim (radius
+230 - rest depth) while gravity presses it outward (radial
+press > 0.25) sticks to the glass, layered by its rest depth;
+a glass flake stays while its radial press holds above 0.15
+and falls again when it fades. The dome keeps its own settle
+and support rules. Parking, release and respawn are all gone;
+no flake ever leaves, so the snowfall never thins out.
 
 Release .8 (same day): snow is conserved. Fabio on .7: snow
 falling to the sky "ends up rotating and re-appearing from the

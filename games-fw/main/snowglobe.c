@@ -6,12 +6,11 @@
  * Gravity is real: the QMI8658's smoothed reading gives the fall
  * direction in screen coordinates. The only ground is the painted
  * dome, fixed to the screen: snow settles where gravity presses
- * it into that dome, and everywhere else it falls past the screen
- * border and stays out until the board rights itself, when it
- * re-enters from the sky. Snow is conserved, never recycled
- * around the border (Fabio's rules, 2026-12-23). The tree and
- * the painted snowfield stay glued to the screen; only the loose
- * snow obeys gravity.
+ * it into that dome, and everywhere else the glass is the floor:
+ * snow accumulates on the rim all the way around the
+ * circumference, like a real globe (Fabio's model, 2026-12-23).
+ * The tree and the painted snowfield stay glued to the screen;
+ * only the loose snow obeys gravity.
  *
  * The scene rendering is a faithful port of the cartridge's
  * draw(): flat sky, hard-edged shapes, the cartridge palette and
@@ -54,7 +53,7 @@ typedef struct {
     float vd, vp;    /* velocity along gravity, and perpendicular */
     float r, rest, sway;
     int settled;
-    int parked;      /* exited the globe; waits off-screen */
+    int on_glass;    /* settled on the glass rim instead of the dome */
 } Flake;
 
 static lv_obj_t *s_screen;
@@ -268,7 +267,6 @@ static void draw(int32_t now)
     /* Flakes over everything, as the cartridge's rounded squares. */
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
-        if (f->parked) continue;
         int r = (int)(f->r + 0.5f);
         circle_fill((int)f->x, (int)f->y, r, COL_SNOW);
     }
@@ -300,9 +298,10 @@ void arcade_backdrop(lv_obj_t *parent)
 /* The only ground is the painted dome, fixed in screen space
  * (same curve as the cartridge's ground_y). A flake settles only
  * where gravity presses it into that dome. Everywhere else the
- * snow keeps falling past the screen border and parks off-screen
- * until the board rights itself; nothing settles in mid-air and
- * nothing wraps around the border (Fabio's rules, 2026-12-23). */
+ * glass is the floor: a flake reaching the rim while gravity
+ * presses it outward sticks and layers there, all the way around
+ * the circumference, like a real globe (Fabio's model,
+ * 2026-12-23). */
 static float ground_y(float x)
 {
     float t = (x - (float)CX) / (float)CX;
@@ -327,6 +326,7 @@ static void stir(float kick_x, int32_t now)
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
         f->settled = 0;
+        f->on_glass = 0;
         f->vd = frnd(-190.0f, -60.0f);
         f->vp = kick_x * px + frnd(-70.0f, 70.0f);
     }
@@ -340,31 +340,21 @@ static void step(float dt, int32_t now)
 {
     float dx = s_gx, dy = s_gy;
     float px = -dy, py = dx;
-    /* Release parked snow only when gravity points at the dome
-     * again: parked flakes re-enter from the up-gravity edge,
-     * which is then the sky. While the board is flipped or
-     * sideways, exited snow stays out. A couple per tick, so the
-     * snowfall rebuilds over a few seconds. */
-    if (s_gy > 0.45f) {
-        int budget = 2;
-        for (int i = 0; i < FLAKES && budget > 0; i++) {
-            Flake *f = &s_flakes[i];
-            if (!f->parked) continue;
-            float nv = frnd(-180.0f, 180.0f);
-            f->x = (float)CX - dx * 252.0f + px * nv;
-            f->y = (float)CY - dy * 252.0f + py * nv;
-            f->vd = frnd(18.0f, 46.0f);
-            f->vp = 0.0f;
-            f->parked = 0;
-            budget--;
-        }
-    }
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
-        if (f->parked) continue;
         if (f->settled) {
-            if (dome_press(f->x) < -0.20f) continue; /* still supported */
-            f->settled = 0;              /* ground no longer below: fall */
+            /* Support depends on where the flake rests: the dome
+             * holds it while gravity presses in; the glass holds
+             * it while gravity presses it outward into the rim. */
+            if (f->on_glass) {
+                float rx = f->x - (float)CX, ry = f->y - (float)CY;
+                float rl = sqrtf(rx * rx + ry * ry);
+                float sup = (rl > 1.0f) ? (s_gx * rx + s_gy * ry) / rl : 0.0f;
+                if (sup > 0.15f) continue; /* still pressed to the glass */
+            } else if (dome_press(f->x) < -0.20f) {
+                continue; /* still resting on the dome */
+            }
+            f->settled = 0;              /* support gone: fall again */
             f->vd = 0.0f;
             f->vp = 0.0f;
         }
@@ -383,16 +373,24 @@ static void step(float dt, int32_t now)
         if (ny >= ground_y(nx) + f->rest && dome_press(nx) < -0.30f) {
             f->x = nx;
             f->y = ground_y(nx) + f->rest;
+            f->on_glass = 0;
             f->settled = 1;
             continue;
         }
-        /* Not landing: fall past the border (the panel shows a
-         * 233 circle; the buffer runs to 252) and park off-screen.
-         * The flake is out of the globe until the release pass
-         * above lets it back in from the sky. */
-        float rr = sqrtf((nx - CX) * (nx - CX) + (ny - CY) * (ny - CY));
-        if (rr > 252.0f) {
-            f->parked = 1;
+        /* Otherwise the glass is the floor, all the way around:
+         * a flake reaching the rim while gravity presses it
+         * outward sticks to the glass, layered by its rest depth,
+         * like snow piling inside a real globe. Nothing leaves,
+         * so the snowfall never thins out. */
+        float wrx = nx - (float)CX, wry = ny - (float)CY;
+        float rr = sqrtf(wrx * wrx + wry * wry);
+        if (rr >= 230.0f - f->rest && rr > 1.0f &&
+            (s_gx * wrx + s_gy * wry) / rr > 0.25f) {
+            float target = 230.0f - f->rest;
+            f->x = (float)CX + wrx * target / rr;
+            f->y = (float)CY + wry * target / rr;
+            f->on_glass = 1;
+            f->settled = 1;
             continue;
         }
         f->x = nx;
@@ -548,7 +546,7 @@ lv_obj_t *snowglobe_screen(void)
         f->rest = frnd(0.0f, 20.0f);
         f->sway = frnd(0.0f, 6.28f);
         f->settled = 0;
-        f->parked = 0;
+        f->on_glass = 0;
     }
     return s_screen;
 }
