@@ -275,7 +275,6 @@ All on 2026-12-23 unless noted.
   network with the credentials already in the board's NVS, OTA
   updates over the dual OTA slots (a new game is still a whole
   new image), and a small LAN control page at the gadget's
-  reserved address. Agreed with Fabio on 2026-12-23: prove the
-  spike first, plan Wi-Fi after.
+  reserved address. It is milestone M3 in `docs/ROADMAP.md`.
 - The on-screen fps counter lives in the Snow Globe only; it
   was the spike's proof instrument.

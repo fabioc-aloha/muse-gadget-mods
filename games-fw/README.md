@@ -7,7 +7,9 @@ Arcade launcher: a paged 2x2 tile grid with four games (Snow
 Globe, GYRE, Genius, Freddy Slots) and a Settings page. Fabio
 approved the spike on 2026-12-23 ("Can we use a firmware just to
 host the games and not muse? Simplify the firmware and use all
-hardware capabilities"); it stopped being a spike the same day.
+hardware capabilities"). It shipped 16 releases that day and is
+now a standing development project; the plan is
+`docs/ROADMAP.md`.
 
 The full reference (architecture, buttons and power, game rules,
 NVS map, how to add a game, version history) is
