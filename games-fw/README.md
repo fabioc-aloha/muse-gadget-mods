@@ -48,13 +48,25 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.2: 721,344 bytes, SHA-256
-`d8ed59a2243473274b1508bbbe2bb63a4cec49f504ad1d7d11033a13bd5977f7`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.2.bin`
+Release 2026.12.23.3: 722,592 bytes, SHA-256
+`9a8a83a66853b1da8329723e98e22b20d5f537d153394ffeb354fa2b005851d3`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.3.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .3 (same day, Fabio's feedback on .2: graphics looked
+poor, and the snow should obey real gravity): the rasterizer
+gained a dithered gradient sky, anti-aliased circles, a moon
+halo, two-tone pines, and a sky backdrop on the launcher; and
+the physics moved into the gravity frame. The IMU task keeps a
+smoothed fall direction from the accelerometer (screen coords:
+(-a.x, +a.y), trusted when the planar magnitude exceeds 0.25 g);
+flake velocity and the ground bowl are computed along it, so
+tilting slides the pile to the low rim and flipping the board
+sends the snow to the top. The axis signs are derived from the
+sensor conventions; Fabio's flip test on hardware is the check.
 
 Build history: the first build failed on three ESP-IDF v6 API
 shapes in `main.c` (the transfer-done callback lives on the panel

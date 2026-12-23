@@ -89,8 +89,9 @@ static lv_obj_t *launcher_screen(void)
 {
     if (s_launcher) return s_launcher;
     s_launcher = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(s_launcher, lv_color_hex(0x121214), 0);
+    lv_obj_set_style_bg_color(s_launcher, lv_color_hex(0x0B1D33), 0);
     lv_obj_remove_flag(s_launcher, LV_OBJ_FLAG_SCROLLABLE);
+    arcade_backdrop(s_launcher);
 
     lv_obj_t *title = lv_label_create(s_launcher);
     lv_label_set_text(title, "Freddy's Arcade");

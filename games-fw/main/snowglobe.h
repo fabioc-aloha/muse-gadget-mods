@@ -11,3 +11,7 @@ lv_obj_t *snowglobe_screen(void);
 void snowglobe_set_exit_cb(void (*cb)(void));
 void snowglobe_start(void);
 void snowglobe_stop(void);
+
+/* Static sky-and-dome backdrop canvas for the launcher screen,
+ * drawn once into its own buffer. */
+void arcade_backdrop(lv_obj_t *parent);
