@@ -8,6 +8,17 @@ ESP32-S3-Touch-AMOLED-1.75C board running Meta's open-source
 (Apache-2.0). The stock web-flasher firmware is text-only; this repo
 holds our builds and, going forward, real feature work on top of the SDK.
 
+Inside: ESP-IDF v6 firmware for a round 466x466 AMOLED smart
+display with capacitive touch, a QMI8658 motion sensor, a speaker
+and an AXP2101 PMU. A voice-assistant gadget with a pocket-watch
+idle face and avatar sync; a WebAssembly (Wasm) app platform with
+installable game cartridges; and Freddy's Arcade, a dedicated
+retro-arcade games firmware with a physics snow globe, a
+Gyruss-style circular shooter (GYRE), a Simon-style memory game
+(Genius), and a three-reel slot machine (Freddy Slots), all
+native LVGL on ESP32-S3, flashed from the browser with ESP Web
+Tools.
+
 > **A note on anthropomorphizing AI:** People worry, reasonably, about
 > AI assistants pretending to be people. So we didn't make this one
 > more human. We doggified it. The assistant on this gadget is Freddy,
@@ -177,3 +188,9 @@ Pages from processing the site).
 - `games-fw/` the dedicated native games firmware (Freddy's Arcade)
 
 Upstream SDK: https://github.com/facebookincubator/muse-gadget-sdk
+
+*Keywords: ESP32-S3 firmware, ESP-IDF, Waveshare Touch AMOLED,
+round smart display, DIY voice assistant, AI gadget, pocket watch
+face, LVGL games, retro arcade, handheld game console, WebAssembly
+Wasm apps, snow globe, circular shooter, Gyruss, Simon game,
+Genius game, slot machine, homebrew games, open-source firmware.*
