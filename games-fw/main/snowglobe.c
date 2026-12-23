@@ -4,11 +4,12 @@
  * draw-call overhead.
  *
  * Gravity is real: the QMI8658's smoothed reading gives the fall
- * direction in screen coordinates, and the snow's ground is a bowl
- * defined in that gravity frame. Flip the board and the snow falls
- * to the new down side and piles along the rim there, like a real
- * globe. The tree and the painted snowfield stay glued to the
- * screen; only the loose snow obeys gravity.
+ * direction in screen coordinates. The only ground is the painted
+ * dome, fixed to the screen: snow settles where gravity presses
+ * it into that dome, and everywhere else it falls past the screen
+ * border and respawns on the up-gravity side (Fabio's rule,
+ * 2026-12-23). The tree and the painted snowfield stay glued to
+ * the screen; only the loose snow obeys gravity.
  *
  * The scene rendering is a faithful port of the cartridge's
  * draw(): flat sky, hard-edged shapes, the cartridge palette and
@@ -292,13 +293,28 @@ void arcade_backdrop(lv_obj_t *parent)
 
 /* ---------- physics, in the gravity frame ---------- */
 
-/* The snow's ground: a bowl in gravity coordinates. u is distance
- * along the fall direction from the center, v the sideways offset.
- * Matches the painted dome when the board is upright. */
-static float ground_u(float v)
+/* The only ground is the painted dome, fixed in screen space
+ * (same curve as the cartridge's ground_y). A flake settles only
+ * where gravity presses it into that dome. Everywhere else the
+ * snow keeps falling past the screen border and respawns on the
+ * up-gravity side; nothing settles in mid-air (Fabio's rule,
+ * 2026-12-23). */
+static float ground_y(float x)
 {
-    float t = v / (float)CX;
-    return 128.0f + 26.0f * t * t;
+    float t = (x - (float)CX) / (float)CX;
+    return (float)CY + 128.0f + 26.0f * t * t;
+}
+
+/* How hard gravity presses a flake at screen x into the dome:
+ * the dome's outward normal is (m, -1), m the dome slope, so the
+ * press is the fall direction dotted against that normal.
+ * Upright it is -1 (full support); sideways near 0; upside down
+ * +1 (the dome is a ceiling, no support). */
+static float dome_press(float x)
+{
+    float m = 52.0f * (x - (float)CX) / ((float)CX * (float)CX);
+    float inv = 1.0f / sqrtf(m * m + 1.0f);
+    return (s_gx * m - s_gy) * inv;
 }
 
 static void stir(float kick_x, int32_t now)
@@ -322,33 +338,41 @@ static void step(float dt, int32_t now)
     float px = -dy, py = dx;
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
-        float rx = f->x - (float)CX, ry = f->y - (float)CY;
-        float u = rx * dx + ry * dy;
-        float v = rx * px + ry * py;
-        float g = ground_u(v) + f->rest;
         if (f->settled) {
-            if (u >= g - 3.0f) continue; /* still resting on the ground */
-            f->settled = 0;              /* gravity moved: fall again */
+            if (dome_press(f->x) < -0.20f) continue; /* still supported */
+            f->settled = 0;              /* ground no longer below: fall */
             f->vd = 0.0f;
             f->vp = 0.0f;
         }
+        float rx = f->x - (float)CX, ry = f->y - (float)CY;
+        float u = rx * dx + ry * dy;
+        float v = rx * px + ry * py;
         f->vd += (42.0f - f->vd) * 1.6f * dt;
         float sway = 14.0f * sinf(now / 700.0f + f->sway);
         f->vp += (sway - f->vp) * 1.2f * dt;
         u += f->vd * dt;
         v += f->vp * dt;
-        if (v > 244.0f) v = -244.0f;
-        if (v < -244.0f) v = 244.0f;
-        if (u >= g) {
-            u = g;
-            f->settled = 1;
-        }
         float nx = (float)CX + dx * u + px * v;
         float ny = (float)CY + dy * u + py * v;
+        /* Land on the painted dome when gravity presses the flake
+         * into it; the flake snaps onto the dome surface. */
+        if (ny >= ground_y(nx) + f->rest && dome_press(nx) < -0.30f) {
+            f->x = nx;
+            f->y = ground_y(nx) + f->rest;
+            f->settled = 1;
+            continue;
+        }
+        /* Not landing: fall past the border (the panel shows a
+         * 233 circle; the buffer runs to 252) and respawn on the
+         * up-gravity side so the snowfall never runs out. */
         float rr = sqrtf((nx - CX) * (nx - CX) + (ny - CY) * (ny - CY));
-        if (rr > 230.0f) {
-            nx = (float)CX + (nx - CX) * 230.0f / rr;
-            ny = (float)CY + (ny - CY) * 230.0f / rr;
+        if (rr > 252.0f) {
+            float nv = frnd(-180.0f, 180.0f);
+            f->vd = frnd(18.0f, 46.0f);
+            f->vp = 0.0f;
+            f->x = (float)CX - dx * 252.0f + px * nv;
+            f->y = (float)CY - dy * 252.0f + py * nv;
+            continue;
         }
         f->x = nx;
         f->y = ny;

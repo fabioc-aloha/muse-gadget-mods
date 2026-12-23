@@ -48,13 +48,24 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.6: 721,616 bytes, SHA-256
-`f28a12cff28bc6717a7e3066da5abc8f7cf7dff325ac20109113aea606472dd2`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.6.bin`
+Release 2026.12.23.7: 721,888 bytes, SHA-256
+`bb91d5bd4a3577b649af69742c951bf4c4c62acba6155921ab71b8b773677fe7`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.7.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .7 (same day): the border rule. Fabio: snow that is not
+falling toward the ground should go past the screen border,
+including flakes that never touch the ground. The gravity-frame
+bowl is gone. The painted dome (fixed in screen space) is the
+only ground: a flake settles only when gravity presses it into
+the dome (dome_press < -0.30 against the dome's outward normal;
+a settled flake loses support above -0.20 and falls again).
+Everywhere else a flake falls until its distance from center
+exceeds 252 (the panel shows 233), then respawns at the
+up-gravity edge with a fresh sideways offset.
 
 Release .6 (same day): the gravity axis fix. Fabio flashed .5,
 called the look perfect, and reported the snow fell to the left
