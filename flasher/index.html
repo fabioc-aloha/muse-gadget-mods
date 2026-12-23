@@ -3,7 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Muse Gadget Mods Flasher</title>
+<meta name="description" content="Flash custom ESP32-S3 firmware from your browser (ESP Web Tools, Web Serial) for the Waveshare ESP32-S3 Touch AMOLED 1.75C Muse Gadget: voice-assistant editions with a pocket-watch face, WebAssembly game cartridges, and Freddy's Arcade, a native retro-games firmware with a physics snow globe, the GYRE circular shooter, the Genius (Simon) memory game and the Freddy Slots slot machine.">
+<title>Muse Gadget Mods Flasher — ESP32-S3 AMOLED Firmware: Voice Assistant, Pocket Watch, Retro Arcade Games</title>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
   :root { color-scheme: light dark; }
@@ -42,15 +43,25 @@
 </head>
 <body>
 <h1>🐶 Muse Gadget Mods Flasher</h1>
-<p>Custom firmware for Fabio's Waveshare ESP32-S3-Touch-AMOLED-1.75C
-gadget, in several editions. Pick one:</p>
+<p>Custom open-source firmware for Fabio's Waveshare
+ESP32-S3-Touch-AMOLED-1.75C gadget: a round 466x466 AMOLED smart
+display with capacitive touch, a motion sensor, a speaker and a
+power-management chip, running ESP-IDF v6 and LVGL. Flash any
+edition straight from this page with ESP Web Tools over Web
+Serial; no command line, no drivers. The editions:</p>
 <ul>
   <li><strong>Standard</strong>: the regular Muse pixel avatar, live
-      voice, and our feature work (the pocket watch idle face today,
-      more as we build it). No Freddy.</li>
+      voice assistant, and our feature work (the pocket watch idle
+      face today, more as we build it). No Freddy.</li>
   <li><strong>Freddy clips edition</strong>: everything in Standard,
       plus Freddy: his portrait synced from Muse and his real
       animation clips embedded in the firmware.</li>
+  <li><strong>Arcade edition</strong>: Standard plus a WebAssembly
+      (Wasm) apps system, so Muse can install game cartridges on
+      the gadget.</li>
+  <li><strong>Games edition</strong>: no Muse at all, a dedicated
+      retro-arcade firmware (Freddy's Arcade) with four native
+      games and its own settings page.</li>
 </ul>
 
 <p class="warn"><strong>Important:</strong> when the installer asks about
@@ -89,8 +100,8 @@ gadget needs the full setup once, before this page is useful:</p>
 </ol>
 
 <h2>Standard</h2>
-<p>The regular Muse pixel avatar, live voice, and the pocket watch
-idle face:</p>
+<p>The regular Muse pixel avatar, live voice assistant, and the
+pocket watch idle face:</p>
 
 <esp-web-install-button manifest="./manifest.json?v=2026.12.2.10"></esp-web-install-button>
 
@@ -108,19 +119,21 @@ shows instead of the pixel avatar:</p>
 can install games and apps on the gadget, and you open them from the
 launcher (Apps, in Settings). After flashing, turn on
 <strong>Settings → Run apps</strong> (the gadget restarts), then ask
-Muse to install a game. First game: <strong>GYRE</strong>, a circular
-shooter — drag to steer, tap or press the top button to fire:</p>
+Muse to install a game. First game: <strong>GYRE</strong>, a
+Gyruss-style circular shooter — drag to steer, tap or press the top
+button to fire:</p>
 
 <esp-web-install-button manifest="./manifest-arcade.json?v=2026.12.23.1"></esp-web-install-button>
 
 <h2>Games edition</h2>
 <p>A dedicated games firmware: <strong>no Muse at all</strong>. The
 gadget boots straight into the Freddy's Arcade launcher, a paged
-tile grid with four native games: <strong>Snow Globe</strong> (snow
-that falls along real gravity and piles up on the glass; give it a
-quick shake to stir), <strong>GYRE</strong> (the circular shooter),
-<strong>Genius</strong> (the watch-and-repeat memory game) and
-<strong>Freddy Slots</strong> (a three-reel slot machine). No Wasm
+tile grid with four native retro games: <strong>Snow Globe</strong>
+(a physics snow globe: snow falls along real gravity and piles up
+on the glass; give it a quick shake to stir), <strong>GYRE</strong>
+(the Gyruss-style circular shooter), <strong>Genius</strong> (the
+Simon-style watch-and-repeat memory game) and <strong>Freddy
+Slots</strong> (a three-reel slot machine). No Wasm
 sandbox, so everything renders at native speed, the motion sensor
 runs at full rate, and the audio is real synthesized sound. A
 Settings page covers sound, screen sleep, brightness and score
@@ -200,5 +213,11 @@ If the gadget was ever fully erased, restore it first with the
 <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
 Muse flasher</a> and re-pair, then come back here.
 Source: <a href="https://github.com/fabioc-aloha/muse-gadget-mods">github.com/fabioc-aloha/muse-gadget-mods</a></small></p>
+<p><small>Keywords: ESP32-S3 firmware, ESP-IDF, Waveshare Touch
+AMOLED, round smart display, DIY voice assistant, AI gadget, pocket
+watch face, LVGL games, retro arcade, handheld game console,
+WebAssembly Wasm apps, snow globe, circular shooter, Gyruss, Simon
+game, Genius game, slot machine, homebrew games, open-source
+firmware.</small></p>
 </body>
 </html>
