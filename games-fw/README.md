@@ -48,13 +48,22 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.5: 721,632 bytes, SHA-256
-`3e21f0c85f9165aaad3e0b16feb0d1c67620a0ceafd57645641fb50c9278ee68`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.5.bin`
+Release 2026.12.23.6: 721,616 bytes, SHA-256
+`f28a12cff28bc6717a7e3066da5abc8f7cf7dff325ac20109113aea606472dd2`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.6.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .6 (same day): the gravity axis fix. Fabio flashed .5,
+called the look perfect, and reported the snow fell to the left
+when the board was upright. That measurement pins the QMI8658
+mounting on this board: +x points up-screen, +y points
+left-screen, +z out of the screen. The fall direction in screen
+coordinates is therefore (a.y, a.x); the .3/.5 code used the
+guessed (-a.x, +a.y). One-line change in the IMU task of
+snowglobe.c, comment updated with the measured mapping.
 
 Release .5 (same day): the cartridge look, restored. Fabio: the
 Wasm cartridge "looked great", the native .3/.4 scene "is not

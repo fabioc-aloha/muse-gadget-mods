@@ -381,12 +381,16 @@ static void imu_task(void *arg)
         float a[3] = {mg[0] / 1000.0f, mg[1] / 1000.0f, mg[2] / 1000.0f};
         unsigned ev = imu_events_feed(&det, a);
         if (ev & IMU_SHAKE) s_shake_pending = 1;
-        /* The support force points up, so the fall direction in
-         * screen coordinates is (-a.x, +a.y): upright it reads
-         * (0, +1) and snow falls down-screen; upside down it reads
-         * (0, -1) and snow falls to the top. Smoothed, and only
-         * trusted when the board is tilted enough to read. */
-        float tx = -a[0], ty = a[1];
+        /* Axis mapping measured on the board (Fabio's test,
+         * 2026-12-23): the chip's +x points up-screen and its +y
+         * points left-screen (+z is out of the screen). The old
+         * (-a.x, +a.y) guess made upright snow fall to the left.
+         * The fall direction in screen coordinates (x right,
+         * y down) is therefore (a.y, a.x): upright it reads
+         * (0, +1), down-screen; upside down (0, -1), to the top.
+         * Smoothed, and only trusted when the board is tilted
+         * enough to read. */
+        float tx = a[1], ty = a[0];
         float pm = sqrtf(tx * tx + ty * ty);
         if (pm > 0.25f) {
             tx /= pm;
