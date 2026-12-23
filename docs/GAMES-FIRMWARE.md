@@ -2,7 +2,7 @@
 
 The complete reference for the dedicated games firmware
 (`games-fw/` in this repo, published as the **Games edition** on
-the flasher page). Current release: **1.0.0** (semantic
+the flasher page). Current release: **1.0.1** (semantic
 versioning since the project era; the spike era used date
 versions, see the history table).
 
@@ -263,6 +263,7 @@ All on 2026-12-23 unless noted.
 | .15 | Paged tile-grid launcher with sublabels; Settings page |
 | .16 | Freeze fix: screen on/off moved behind flags in the LVGL task |
 | 1.0.0 | Semver era opens: the .16 feature set under its project version, no functional change |
+| 1.0.1 | Launcher tiles shrunk and centered on the circle; Slots tile no longer clipped by the rim |
 
 ## Known limits and open items
 

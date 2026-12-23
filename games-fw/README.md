@@ -53,13 +53,22 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 1.0.0: 847,296 bytes, SHA-256
-`28c9d2f51b053d92c2228412aabe4f448db73d8d101bedea34e08371dee207ce`,
-published as `firmware/muse-gadget-games-175c-1.0.0.bin`
+Release 1.0.1: 847,296 bytes, SHA-256
+`4fb50af194818276ce7126ad689523300a172ad3ce2427e4fc59c5cfa289733d`,
+published as `firmware/muse-gadget-games-175c-1.0.1.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release 1.0.1 (same day): launcher geometry fix. Fabio: the
+tiles were not centered on the screen and the Freddy Slots
+tile was being clipped. The 168x132 tiles put the bottom-right
+corner at r ~229 of the panel's 233, inside on paper but close
+enough to the rim to read as clipped, and the block sat 7 px
+low. Tiles are now 156x124 with 14 px gaps, the 326x262 block
+centered exactly on the circle's center, corners at r ~210.
+First fix-only release under semver.
 
 Release 1.0.0 (same day): the semver era opens. Identical code
 to .16; the only change is FW_VERSION itself, so the Settings

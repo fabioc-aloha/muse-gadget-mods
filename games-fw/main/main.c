@@ -35,7 +35,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.0.0"
+#define FW_VERSION "1.0.1"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -348,15 +348,20 @@ static void launcher_build_page(void)
     for (int i = 0; i < PER_PAGE && base + i < GAME_COUNT; i++) {
         const game_entry_t *g = &GAMES[base + i];
         lv_obj_t *tile = lv_button_create(s_page_box);
-        lv_obj_set_pos(tile, 57 + (i % 2) * 184, 100 + (i / 2) * 148);
-        lv_obj_set_size(tile, 168, 132);
+        /* The grid block (326x262) is centered on the circle's
+         * center, and at 156x124 the tiles' corners stay at
+         * r <= ~210 of 233: on .15/1.0.0 the 168x132 tiles put
+         * the bottom-right corner at r ~229 and the Slots tile
+         * read as clipped by the rim. */
+        lv_obj_set_pos(tile, 70 + (i % 2) * 170, 102 + (i / 2) * 138);
+        lv_obj_set_size(tile, 156, 124);
         lv_obj_set_style_bg_color(tile, lv_color_hex(g->color), 0);
         lv_obj_set_style_radius(tile, 18, 0);
         lv_obj_add_flag(tile, LV_OBJ_FLAG_GESTURE_BUBBLE);
         lv_obj_add_event_cb(tile, game_btn_event, LV_EVENT_CLICKED, (void *)g->show);
         lv_obj_t *nm = lv_label_create(tile);
         lv_label_set_text(nm, g->name);
-        lv_obj_set_width(nm, 160);
+        lv_obj_set_width(nm, 148);
         lv_obj_set_style_text_align(nm, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_text_font(nm, &lv_font_montserrat_20, 0);
         lv_obj_set_style_text_color(nm, lv_color_hex(0xEAF2FA), 0);
@@ -365,7 +370,7 @@ static void launcher_build_page(void)
         g->sub(buf, sizeof(buf));
         lv_obj_t *sb = lv_label_create(tile);
         lv_label_set_text(sb, buf);
-        lv_obj_set_width(sb, 160);
+        lv_obj_set_width(sb, 148);
         lv_obj_set_style_text_align(sb, LV_TEXT_ALIGN_CENTER, 0);
         lv_obj_set_style_text_font(sb, &lv_font_montserrat_14, 0);
         lv_obj_set_style_text_color(sb, lv_color_hex(0x8E8CA8), 0);
