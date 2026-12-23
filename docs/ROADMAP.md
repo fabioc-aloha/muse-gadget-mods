@@ -79,10 +79,12 @@ exists, and `games-fw/README.md` keeps the per-release record.
 
 ## Versioning
 
-The spike era used date versions (2026.12.23.1 to .16).
-Proposal for the project era: semantic versions, with the .16
-feature set as **1.0.0**; the next feature release is 1.1.0 and
-fix-only releases are 1.0.x. (Pending Fabio's pick, 2026-12-23.)
+The spike era used date versions (2026.12.23.1 to .16). The
+project era uses semantic versions (Fabio's pick, 2026-12-23):
+the .16 feature set is **1.0.0**, the next feature release is
+1.1.0, and fix-only releases are 1.0.x. New binaries are named
+`muse-gadget-games-175c-<semver>.bin` from 1.0.0 on; the
+versioned-filename rule is unchanged.
 
 ## Open questions
 
