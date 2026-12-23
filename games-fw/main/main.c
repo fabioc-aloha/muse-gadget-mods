@@ -1,5 +1,5 @@
 /* Games firmware spike: a launcher and the native games (Snow
- * Globe, GYRE, Genius) on the Waveshare ESP32-S3-Touch-AMOLED-1.75C,
+ * Globe, GYRE, Genius, Freddy Slots) on the Waveshare ESP32-S3-Touch-AMOLED-1.75C,
  * with no Muse stack. Boots the board through its BSP (panel,
  * touch, codecs), runs LVGL with two full-frame PSRAM buffers, and
  * polls the QMI8658 through the game's own task. Holding the top
@@ -11,6 +11,7 @@
 #include "snowglobe.h"
 #include "gyre.h"
 #include "genius.h"
+#include "slots.h"
 #include "games.h"
 #include "qmi8658.h"
 #include "tone.h"
@@ -51,6 +52,7 @@ static void show_launcher(void);
 static void show_snowglobe(void);
 static void show_gyre(void);
 static void show_genius(void);
+static void show_slots(void);
 
 /* The running game's stop function, its primary-button handler
  * (games.h), and whether a game is on screen at all. */
@@ -231,7 +233,7 @@ static void game_btn_event(lv_event_t *e)
 static void launcher_button(lv_obj_t *parent, const char *text, int y_off, void (*show)(void))
 {
     lv_obj_t *btn = lv_button_create(parent);
-    lv_obj_set_size(btn, 250, 64);
+    lv_obj_set_size(btn, 250, 56);
     lv_obj_align(btn, LV_ALIGN_CENTER, 0, y_off);
     lv_obj_set_style_bg_color(btn, lv_color_hex(0x14304F), 0);
     lv_obj_set_style_radius(btn, 16, 0);
@@ -255,17 +257,18 @@ static lv_obj_t *launcher_screen(void)
     lv_label_set_text(title, "Freddy's Arcade");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 84);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 48);
 
-    launcher_button(s_launcher, "Snow Globe", -82, show_snowglobe);
-    launcher_button(s_launcher, "GYRE", 0, show_gyre);
-    launcher_button(s_launcher, "Genius", 82, show_genius);
+    launcher_button(s_launcher, "Snow Globe", -117, show_snowglobe);
+    launcher_button(s_launcher, "GYRE", -39, show_gyre);
+    launcher_button(s_launcher, "Genius", 39, show_genius);
+    launcher_button(s_launcher, "Freddy Slots", 117, show_slots);
 
     lv_obj_t *hint = lv_label_create(s_launcher);
     lv_label_set_text(hint, "hold the top button to come back here");
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -64);
+    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -48);
     return s_launcher;
 }
 
@@ -299,6 +302,14 @@ static void show_genius(void)
     lv_screen_load(genius_screen());
     genius_start();
     s_stop_current = genius_stop;
+    s_in_game = true;
+}
+
+static void show_slots(void)
+{
+    lv_screen_load(slots_screen());
+    slots_start();
+    s_stop_current = slots_stop;
     s_in_game = true;
 }
 
@@ -376,6 +387,7 @@ void app_main(void)
     snowglobe_set_exit_cb(show_launcher);
     gyre_set_exit_cb(show_launcher);
     genius_set_exit_cb(show_launcher);
+    slots_set_exit_cb(show_launcher);
     lv_screen_load(launcher_screen());
     s_last_activity_ms = now_ms();
     xTaskCreate(lvgl_task, "lvgl", 8192, NULL, 5, NULL);

@@ -48,13 +48,25 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.13: 839,760 bytes, SHA-256
-`455acfee44b4b3f0bbc7df879238d9c0dea549311e92d0d624e849fba18aee48`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.13.bin`
+Release 2026.12.23.14: 843,616 bytes, SHA-256
+`211fc0c8bf03e177bb4fd8a8e695d1f2a95c9df5ea5fe9bfa651018fa88ae988`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.14.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .14 (same day): Freddy Slots, a fourth game, written
+native for this firmware (slots.c; there is no cartridge
+version). Three reels with drawn-shape symbols (bone, star,
+heart, bell, cherry; weights 1/3/4/4/5 of 17). A spin costs 1
+credit; the reels scroll with a cubic ease-out and stop left
+to right at 0.9/1.3/1.7 s, each with a click, landing on an
+outcome drawn at spin start. Three of a kind pays 100/50/30/
+20/10 by symbol, any pair pays 2. The bank (credits and best)
+lives in NVS namespace "slots"; at zero, a tap refills 100
+free. Tap or the top button spins. The launcher grows to four
+buttons (56 px tall, title raised).
 
 Release .13 (same day): freeze fix. On .12, pressing the top
 button in GYRE froze the device and the buttons went dead.
