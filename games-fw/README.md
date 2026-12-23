@@ -48,8 +48,8 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.1: 721,344 bytes, SHA-256
-`66560f3ae2dd13cf521fc8a75c41c204e30a90d9a67b942a7785f6257de1881c`,
+Release 2026.12.23.2: 721,344 bytes, SHA-256
+`d8ed59a2243473274b1508bbbe2bb63a4cec49f504ad1d7d11033a13bd5977f7`,
 published as `firmware/muse-gadget-games-175c.bin` with
 `flasher/manifest-games.json`.
 
@@ -57,7 +57,14 @@ Build history: the first build failed on three ESP-IDF v6 API
 shapes in `main.c` (the transfer-done callback lives on the panel
 IO handle, not the panel; touch needs `bsp/touch.h`; plus a format
 slip in the fps label). Fixed against the real headers; the
-rebuild was clean.
+rebuild was clean. The .1 build then booted on the board but
+showed nothing: full-frame LVGL draw buffers in PSRAM cannot be
+DMA'd by the SPI master, and its fallback copy buffer (a whole
+434 KB frame) exceeds internal RAM, so every flush failed with
+"Failed to allocate priv TX buffer". Release .2 switches to
+60-line partial draw buffers in internal DMA RAM (the canvas
+keeps its full frame in PSRAM), which is the pattern the Muse
+firmware's own display port uses.
 
 ## Known unverified risks (first flash)
 

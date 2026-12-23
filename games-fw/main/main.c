@@ -24,6 +24,7 @@ static const char *TAG = "games";
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
+#define DRAW_LINES 60
 
 static esp_lcd_panel_handle_t s_panel;
 static esp_lcd_touch_handle_t s_touch;
@@ -147,7 +148,7 @@ void app_main(void)
         ESP_LOGW(TAG, "IMU init failed (%s): shake and tilt off", esp_err_to_name(err));
     }
 
-    const bsp_display_config_t panel_cfg = { .max_transfer_sz = LCD_W * LCD_H * 2 };
+    const bsp_display_config_t panel_cfg = { .max_transfer_sz = LCD_W * DRAW_LINES * 2 };
     esp_lcd_panel_io_handle_t io;
     ESP_ERROR_CHECK(bsp_display_new(&panel_cfg, &s_panel, &io));
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
@@ -165,11 +166,17 @@ void app_main(void)
     lv_init();
     lv_tick_set_cb(tick_cb);
     s_disp = lv_display_create(LCD_W, LCD_H);
-    size_t buf_bytes = (size_t)LCD_W * LCD_H * 2;
-    void *buf1 = heap_caps_malloc(buf_bytes, MALLOC_CAP_SPIRAM);
-    void *buf2 = heap_caps_malloc(buf_bytes, MALLOC_CAP_SPIRAM);
+    /* Partial draw buffers in internal DMA RAM: a full-frame buffer
+     * lives in PSRAM, which the SPI master cannot DMA from directly,
+     * and its fallback copy buffer (a whole 434 KB frame) does not
+     * fit in internal RAM, so every flush failed. The game's canvas
+     * keeps its own full-frame PSRAM buffer; LVGL copies it out in
+     * DRAW_LINES-high chunks through these. */
+    size_t buf_bytes = (size_t)LCD_W * DRAW_LINES * 2;
+    void *buf1 = heap_caps_malloc(buf_bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
+    void *buf2 = heap_caps_malloc(buf_bytes, MALLOC_CAP_INTERNAL | MALLOC_CAP_DMA);
     ESP_ERROR_CHECK(buf1 && buf2 ? ESP_OK : ESP_ERR_NO_MEM);
-    lv_display_set_buffers(s_disp, buf1, buf2, buf_bytes, LV_DISPLAY_RENDER_MODE_FULL);
+    lv_display_set_buffers(s_disp, buf1, buf2, buf_bytes, LV_DISPLAY_RENDER_MODE_PARTIAL);
     lv_display_set_flush_cb(s_disp, flush_cb);
     const esp_lcd_panel_io_callbacks_t cbs = { .on_color_trans_done = on_trans_done };
     ESP_ERROR_CHECK(esp_lcd_panel_io_register_event_callbacks(io, &cbs, s_disp));

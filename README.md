@@ -28,7 +28,7 @@ below), the Arcade edition **2026.12.23.1** (2026-12-23: adds the
 accelerometer capability for apps, feature 004, so the Snow Globe
 cartridge can feel shakes and tilts — see
 `docs/BUILD-REPORT-ARCADE.md`), and the Games edition
-**2026.12.23.1** (2026-12-23: a dedicated games firmware with no
+**2026.12.23.2** (2026-12-23: a dedicated games firmware with no
 Muse stack at all — launcher plus native Snow Globe, see
 `games-fw/`). The November rows are the earlier config-only builds,
 kept for reference.
@@ -38,7 +38,7 @@ kept for reference.
 | `firmware/muse-gadget-voice-watch-175c.bin` | **Standard edition:** voice + pocket watch idle face (caseless dial, its own SNTP clock, dimmed while up, controls in Settings → Display → Pocket watch) + settings-only reset, the regular stock Muse pixel avatar, no avatar sync | 2,428,928 | `f9b6c6408b4533675481626eb01508d42758d8fdcaa76c81383ac01c20def85d` |
 | `firmware/muse-gadget-voice-avatar-watch-clips-175c.bin` | **Freddy clips edition:** everything in Standard, plus avatar sync (Freddy's portrait for the voice states) and his real animation clips embedded (all six states, slim 348 KB pack) with the built-in-pack patches (self-bind, memory reserve, failure-latch retry), so the clips play without waiting for avatar sync | 3,018,752 | `f11c411f86e94a583111dd9d0cde61498529f22443f7c22deb64c0564a917402` |
 | `firmware/muse-gadget-voice-watch-apps-175c.bin` | **Arcade edition (2026.12.23.1):** everything in Standard, plus the WebAssembly apps system (`CONFIG_MUSE_WASM_APPS`, WAMR interpreter) so Muse can install games and apps that open from the gadget's launcher, plus the speaker (003) and accelerometer (004) app capabilities; stock pixel avatar, no avatar sync | 2,822,144 | `1544bfd23fd093a690d4f869e5a218f398db5e95834aa97a9129a42bd55af517` |
-| `firmware/muse-gadget-games-175c.bin` | **Games edition (2026.12.23.1):** dedicated games firmware, no Muse stack: boots into the Freddy's Arcade launcher with a native Snow Globe (hand-rolled rasterizer, QMI8658 at 125 Hz for shake/tilt, ES8311 tone synth, on-screen fps counter); same partition table, app image only, no token or pairing needed | 721,344 | `66560f3ae2dd13cf521fc8a75c41c204e30a90d9a67b942a7785f6257de1881c` |
+| `firmware/muse-gadget-games-175c.bin` | **Games edition (2026.12.23.2):** dedicated games firmware, no Muse stack: boots into the Freddy's Arcade launcher with a native Snow Globe (hand-rolled rasterizer, QMI8658 at 125 Hz for shake/tilt, ES8311 tone synth, on-screen fps counter); same partition table, app image only, no token or pairing needed | 721,344 | `d8ed59a2243473274b1508bbbe2bb63a4cec49f504ad1d7d11033a13bd5977f7` |
 | `firmware/muse-gadget-voice-175c.bin` | Stock + live voice calls (`CONFIG_MUSE_REALTIME_VOICE=y`) (2026-11-21) | 2,232,320 | `5d1f5e053e5a5ee472d03284206ee6e0bcad68dacc62deb31649079a8c9c864a` |
 | `firmware/muse-gadget-voice-avatar-175c.bin` | Voice + avatar sync (`CONFIG_MUSE_AVATAR_SYNC=y`) (2026-11-21) | 2,428,928 | `ec758a80f8dc75d1545d22293178e5d2eafcf2e8e4b7e827d07213c9aef3993b` |
 
