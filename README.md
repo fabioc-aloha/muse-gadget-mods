@@ -190,6 +190,7 @@ Pages from processing the site).
 Upstream SDK: https://github.com/facebookincubator/muse-gadget-sdk
 
 *Keywords: ESP32-S3 firmware, ESP-IDF, Waveshare Touch AMOLED,
+Muse Gadget, Muse Gadget SDK, Meta Muse, Muse Gadget mods,
 round smart display, DIY voice assistant, AI gadget, pocket watch
 face, LVGL games, retro arcade, handheld game console, WebAssembly
 Wasm apps, snow globe, circular shooter, Gyruss, Simon game,
