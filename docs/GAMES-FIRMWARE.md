@@ -2,7 +2,7 @@
 
 The complete reference for the dedicated games firmware
 (`games-fw/` in this repo, published as the **Games edition** on
-the flasher page). Current release: **2026.12.23.15**.
+the flasher page). Current release: **2026.12.23.16**.
 
 ## What it is
 
@@ -71,11 +71,15 @@ Task map: an LVGL task (priority 5) runs the UI and every game
 tick; an IMU task inside the globe polls at 125 Hz; a power
 task (priority 4) polls the buttons every 20 ms.
 
-**The power task never calls game code or LVGL.** It only sets
-flags (`s_primary_pending`, `s_exit_pending`) that the LVGL task
-consumes in its own context. On .12 it called them directly and
-pressing the top button in GYRE wedged both tasks; .13 fixed it
-and the rule is now written into the code.
+**The power task never calls game code, LVGL, or the panel.**
+It only sets flags (`s_primary_pending`, `s_exit_pending`,
+`s_sleep_pending`, `s_wake_pending`) that the LVGL task consumes
+in its own context. On .12 it called game code directly and
+pressing the top button in GYRE wedged both tasks; .13 fixed
+that. On .15 the screen on/off command still ran in the power
+task and could collide with a flush on the shared QSPI bus,
+freezing the board instead of sleeping; .16 moved it behind
+flags too. The rule is now written into the code.
 
 ## The launcher
 
@@ -255,6 +259,7 @@ All on 2026-12-23 unless noted.
 | .13 | Freeze fix: the power task only sets flags |
 | .14 | Freddy Slots |
 | .15 | Paged tile-grid launcher with sublabels; Settings page |
+| .16 | Freeze fix: screen on/off moved behind flags in the LVGL task |
 
 ## Known limits and open items
 

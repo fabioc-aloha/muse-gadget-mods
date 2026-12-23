@@ -51,13 +51,26 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.15: 847,280 bytes, SHA-256
-`1f0240ff894fed84d861ff61d0f14b3b39d7cd5705215e770b06548577bc3db2`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.15.bin`
+Release 2026.12.23.16: 847,312 bytes, SHA-256
+`1c391069d79c77a36163b32038c851540190e50ddf102eaa051e3c2a474ac312`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.16.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .16 (same day): freeze fix. Fabio: "Board froze instead
+of turning screen off." The .13 fix moved game calls out of the
+power task but left one direct call behind: screen_off/screen_on
+ran esp_lcd_panel_disp_on_off in the power task, and that panel
+command shares the QSPI bus with the LVGL task's flush path; a
+collision wedges the bus, and the power task dying with it is
+why the buttons and wake went dead too. The new Settings page
+made it easy to hit (a 30-second sleep test). Now the power
+task only sets s_sleep_pending / s_wake_pending; the LVGL task
+consumes them at the top of its loop, wake first. The rule is
+complete now: the power task touches no LVGL and no panel IO,
+only flags and the PMU (I2C).
 
 Release .15 (same day): launcher redesign plus Settings. The
 button stack (full at four games) is now a paged 2x2 tile grid:

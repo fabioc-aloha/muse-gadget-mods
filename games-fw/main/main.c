@@ -35,7 +35,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "2026.12.23.15"
+#define FW_VERSION "2026.12.23.16"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -59,6 +59,8 @@ static void show_gyre(void);
 static void show_genius(void);
 static void show_slots(void);
 static void show_settings(void);
+static void screen_on(void);
+static void screen_off(void);
 
 /* The running game's stop function, its primary-button handler
  * (games.h), and whether a game is on screen at all. */
@@ -73,6 +75,8 @@ static bool s_in_game;
  * title-screen reset touching labels from the wrong task). */
 static volatile bool s_primary_pending;
 static volatile bool s_exit_pending;
+static volatile bool s_sleep_pending;
+static volatile bool s_wake_pending;
 
 /* Set by every screen the top-button hold should leave (games
  * and Settings); cleared on the launcher itself. */
@@ -163,6 +167,18 @@ static void lvgl_task(void *arg)
 {
     (void)arg;
     for (;;) {
+        /* Queued screen work runs here too: the panel on/off
+         * command shares the QSPI bus with the flush path, so
+         * the power task only queues it (the .16 freeze fix).
+         * Wake wins over sleep. */
+        if (s_wake_pending) {
+            s_wake_pending = false;
+            s_sleep_pending = false;
+            screen_on();
+        } else if (s_sleep_pending) {
+            s_sleep_pending = false;
+            screen_off();
+        }
         if (!s_asleep) {
             /* Queued button work runs here, in LVGL context.
              * Exit first: it clears the primary handler, so a
@@ -187,6 +203,8 @@ static void lvgl_task(void *arg)
 #define BOOT_GPIO GPIO_NUM_0 /* bottom button, low while held */
 #define PWR_GPIO GPIO_NUM_3  /* top button, high while held (inverted) */
 
+/* screen_on/screen_off run only in the LVGL task (see the
+ * flag consumption there); the power task queues them. */
 static void screen_off(void)
 {
     if (s_asleep) return;
@@ -234,7 +252,7 @@ static void power_task(void *arg)
             }
         } else {
             if (boot_since >= 0 && now - boot_since < 500) {
-                if (s_asleep) screen_on(); else if (!s_in_game) screen_off();
+                if (s_asleep) s_wake_pending = true; else if (!s_in_game) s_sleep_pending = true;
             }
             boot_since = -1;
         }
@@ -253,7 +271,7 @@ static void power_task(void *arg)
                 s_exit_pending = true;
             }
         } else {
-            if (pwr_since >= 0 && now - pwr_since < 500 && s_asleep) screen_on();
+            if (pwr_since >= 0 && now - pwr_since < 500 && s_asleep) s_wake_pending = true;
             pwr_since = -1;
             pwr_exit_latched = false;
         }
@@ -262,10 +280,10 @@ static void power_task(void *arg)
             uint8_t count = 0;
             esp_lcd_touch_read_data(s_touch);
             if (esp_lcd_touch_get_coordinates(s_touch, x, y, NULL, &count, 1) && count > 0) {
-                screen_on();
+                s_wake_pending = true;
             }
         } else if (s_idle_off_ms > 0 && now - s_last_activity_ms >= s_idle_off_ms) {
-            screen_off();
+            s_sleep_pending = true;
         }
         vTaskDelay(pdMS_TO_TICKS(20));
     }
