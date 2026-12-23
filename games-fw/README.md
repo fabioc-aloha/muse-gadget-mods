@@ -48,13 +48,26 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.10: 724,240 bytes, SHA-256
-`4d2c8d6fd83f6bce7ae5d14b0250aaef0608f75ca53e7de14fe2a74b7a7b579d`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.10.bin`
+Release 2026.12.23.11: 724,528 bytes, SHA-256
+`60140787017aefeca5b20e5ea5f5dfc8890b4c27250c4c4f64a1def0111e0a62`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.11.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .11 (same day): shake response. Fabio: shaking did not
+work very well; it should respond more quickly and spread the
+flakes. Two causes: the shared imu_events detector wants four
+full swings at 1.5 g before it fires, and stir() was a single
+gentle kick (vd -190..-60, vp +/-70). Now the IMU task also
+watches the dynamic acceleration (reading minus a slow 3-axis
+gravity estimate, 0.02/sample at 125 Hz): past 0.55 g the shake
+flag sets within a sample or two and keeps firing while the
+shaking lasts. The tick side re-kicks at most every 110 ms
+(first kick of a burst is a full stir with chime and hint,
+later kicks just re-spread), and kick_flakes throws much wider:
+vd -340..-90, vp +/-170.
 
 Release .10 (same day): power management. Fabio: the screen
 never went off and the device could not be turned off, because

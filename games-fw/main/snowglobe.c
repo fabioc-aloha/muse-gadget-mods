@@ -320,16 +320,24 @@ static float dome_press(float x)
     return (s_gx * m - s_gy) * inv;
 }
 
-static void stir(float kick_x, int32_t now)
+/* Throw every flake off its rest with a wide random spread:
+ * fast up-gravity, generous sideways, so a shake fills the
+ * whole globe instead of lifting the snow as one sheet. */
+static void kick_flakes(float kick_x)
 {
     float px = -s_gy; /* perpendicular axis, screen components */
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
         f->settled = 0;
         f->on_glass = 0;
-        f->vd = frnd(-190.0f, -60.0f);
-        f->vp = kick_x * px + frnd(-70.0f, 70.0f);
+        f->vd = frnd(-340.0f, -90.0f);
+        f->vp = kick_x * px + frnd(-170.0f, 170.0f);
     }
+}
+
+static void stir(float kick_x, int32_t now)
+{
+    kick_flakes(kick_x);
     s_stir_ms = now;
     s_chime_stage = 0;
     s_stirred = 1;
@@ -424,6 +432,24 @@ static void imu_task(void *arg)
         float a[3] = {mg[0] / 1000.0f, mg[1] / 1000.0f, mg[2] / 1000.0f};
         unsigned ev = imu_events_feed(&det, a);
         if (ev & IMU_SHAKE) s_shake_pending = 1;
+        /* Fast shake trigger: the shared detector wants four
+         * full swings before it fires, which feels laggy. Watch
+         * the dynamic acceleration instead (the reading minus a
+         * slow gravity estimate): the first sharp jolt of a shake
+         * sets the flag within a sample or two, and it keeps
+         * firing for as long as the shaking lasts. */
+        static float g3[3];
+        static int g3_ready;
+        if (!g3_ready) {
+            g3[0] = a[0]; g3[1] = a[1]; g3[2] = a[2];
+            g3_ready = 1;
+        }
+        float ddx = a[0] - g3[0], ddy = a[1] - g3[1], ddz = a[2] - g3[2];
+        float dyn = sqrtf(ddx * ddx + ddy * ddy + ddz * ddz);
+        g3[0] += (a[0] - g3[0]) * 0.02f;
+        g3[1] += (a[1] - g3[1]) * 0.02f;
+        g3[2] += (a[2] - g3[2]) * 0.02f;
+        if (dyn > 0.55f) s_shake_pending = 1;
         /* Axis mapping measured on the board (Fabio's test,
          * 2026-12-23): the chip's +x points up-screen and its +y
          * points left-screen (+z is out of the screen). The old
@@ -461,9 +487,17 @@ static void game_tick(lv_timer_t *t)
     if (dt < 0.001f) dt = 0.001f;
     if (dt > 0.1f) dt = 0.1f;
     s_last_ms = now;
+    static int32_t s_last_kick_ms;
     if (s_shake_pending) {
         s_shake_pending = 0;
-        stir(0.0f, now);
+        if (now - s_last_kick_ms >= 110) {
+            /* The first kick of a burst is a full stir (chime,
+             * hint); kicks that follow while the shaking lasts
+             * just re-spread the flakes, about nine a second. */
+            if (now - s_stir_ms > 700) stir(0.0f, now);
+            else kick_flakes(0.0f);
+            s_last_kick_ms = now;
+        }
     }
     step(dt, now);
     draw(now);
