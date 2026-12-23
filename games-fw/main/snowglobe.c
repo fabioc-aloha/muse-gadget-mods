@@ -10,9 +10,11 @@
  * globe. The tree and the painted snowfield stay glued to the
  * screen; only the loose snow obeys gravity.
  *
- * Polish: gradient sky with ordered dithering (hides RGB565
- * banding), anti-aliased circles for the moon, ornaments and
- * flakes, a moon halo, two-tone pines with snow lines. */
+ * The scene rendering is a faithful port of the cartridge's
+ * draw(): flat sky, hard-edged shapes, the cartridge palette and
+ * geometry exactly (Fabio's call, 2026-12-23: the cartridge looked
+ * great; the .3 renderer's gradient sky, dithering, halos and
+ * two-tone pines are gone). */
 
 #include "snowglobe.h"
 #include "qmi8658.h"
@@ -26,16 +28,16 @@
 #include <string.h>
 #include <stdlib.h>
 
-#define SKY_TOP  0x071222
-#define SKY_BOT  0x16334F
+#define COL_SKY    0x0B1D33
 #define COL_SNOW   0xF4F8FC
 #define COL_GROUND 0xDCE9F5
-#define COL_PINE   0x1B6A4A
+#define COL_PINE   0x14532D
 #define COL_PINE_D 0x0E3D21
 #define COL_TRUNK  0x5B3A24
 #define COL_GOLD   0xF5C542
 #define COL_RED    0xE5484D
 #define COL_PALE   0xEAF2FA
+#define COL_INK    0x33506B
 #define COL_MOON   0xF2E8C9
 
 #define FLAKES 180
@@ -76,8 +78,7 @@ static float s_gx = 0.0f, s_gy = 1.0f;
 /* ---------- rasterizer (RGB565, direct buffer writes) ---------- */
 
 /* Buffer storage is byte-swapped RGB565, matching the display's
- * RGB565_SWAPPED format; every write goes through rgb565() or the
- * inline quantizers below, and px_blend unswaps on read. */
+ * RGB565_SWAPPED format; every write goes through rgb565(). */
 static uint16_t sw565(uint16_t v)
 {
     return (uint16_t)((v >> 8) | (v << 8));
@@ -88,110 +89,55 @@ static uint16_t rgb565(uint32_t rgb)
     return sw565((uint16_t)(((rgb >> 19) & 0x1F) << 11 | ((rgb >> 10) & 0x3F) << 5 | ((rgb >> 3) & 0x1F)));
 }
 
-static uint32_t rgb_lerp(uint32_t a, uint32_t b, int t256)
+/* Flat cartridge-style helpers: hard-edged filled shapes, no
+ * blending, matching the Wasm cartridge's canvas look. */
+static void fill_flat(void)
 {
-    int r = (int)(a >> 16 & 0xFF) + (((int)(b >> 16 & 0xFF) - (int)(a >> 16 & 0xFF)) * t256 >> 8);
-    int g = (int)(a >> 8 & 0xFF) + (((int)(b >> 8 & 0xFF) - (int)(a >> 8 & 0xFF)) * t256 >> 8);
-    int bl = (int)(a & 0xFF) + (((int)(b & 0xFF) - (int)(a & 0xFF)) * t256 >> 8);
-    return ((uint32_t)r << 16) | ((uint32_t)g << 8) | (uint32_t)bl;
+    uint16_t c = rgb565(COL_SKY);
+    for (int i = 0; i < W * H; i++) s_buf[i] = c;
 }
 
-static uint32_t sky_rgb(int y)
+static void rect_fill(int x, int y, int w, int h, uint32_t rgb)
 {
-    return rgb_lerp(SKY_TOP, SKY_BOT, y * 255 / (H - 1));
-}
-
-static void px_blend(int x, int y, uint32_t rgb, int alpha)
-{
-    if (x < 0 || x >= W || y < 0 || y >= H || alpha <= 0) return;
-    if (alpha >= 255) { s_buf[y * W + x] = rgb565(rgb); return; }
-    uint16_t dst = sw565(s_buf[y * W + x]);
-    int dr = (dst >> 11 & 0x1F) * 255 / 31, dg = (dst >> 5 & 0x3F) * 255 / 63, db = (dst & 0x1F) * 255 / 31;
-    int ia = 255 - alpha;
-    int r = ((int)(rgb >> 16 & 0xFF) * alpha + dr * ia) / 255;
-    int g = ((int)(rgb >> 8 & 0xFF) * alpha + dg * ia) / 255;
-    int b = ((int)(rgb & 0xFF) * alpha + db * ia) / 255;
-    s_buf[y * W + x] = sw565((uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)));
-}
-
-static void fill_sky(void)
-{
-    static const int BAYER[16] = {0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5};
-    for (int y = 0; y < H; y++) {
-        uint32_t base = sky_rgb(y);
-        int br = (int)(base >> 16 & 0xFF), bg = (int)(base >> 8 & 0xFF), bb = (int)(base & 0xFF);
-        uint16_t *row = s_buf + y * W;
-        for (int x = 0; x < W; x++) {
-            int off = BAYER[(x & 3) | ((y & 3) << 2)] - 8;
-            int r = br + off, g = bg + off / 2, b = bb + off;
-            r = r < 0 ? 0 : (r > 255 ? 255 : r);
-            g = g < 0 ? 0 : (g > 255 ? 255 : g);
-            b = b < 0 ? 0 : (b > 255 ? 255 : b);
-            row[x] = sw565((uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)));
-        }
+    uint16_t c = rgb565(rgb);
+    for (int yy = y; yy < y + h; yy++) {
+        if (yy < 0 || yy >= H) continue;
+        int x0 = x < 0 ? 0 : x;
+        int x1 = x + w - 1;
+        if (x1 >= W) x1 = W - 1;
+        if (x1 < x0) continue;
+        uint16_t *row = s_buf + yy * W;
+        for (int xx = x0; xx <= x1; xx++) row[xx] = c;
     }
 }
 
-/* Filled circle with anti-aliased edges; alpha blends over the
- * current buffer content. */
-static void circle_aa(int cx, int cy, float rf, uint32_t rgb, int alpha)
+static void circle_fill(int cx, int cy, int r, uint32_t rgb)
 {
-    int r = (int)(rf + 0.5f);
     if (r <= 0) return;
-    uint16_t solid = rgb565(rgb);
-    for (int dy = -r - 1; dy <= r + 1; dy++) {
-        int y = cy + dy;
-        if (y < 0 || y >= H) continue;
-        float rem = rf * rf - (float)dy * (float)dy;
-        if (rem < 0.0f) continue;
-        float dxf = sqrtf(rem);
-        float x0f = (float)cx - dxf, x1f = (float)cx + dxf;
-        int xi0 = (int)ceilf(x0f), xi1 = (int)floorf(x1f);
-        uint16_t *row = s_buf + y * W;
-        for (int x = xi0; x <= xi1; x++) {
-            if (x < 0 || x >= W) continue;
-            if (alpha >= 255) row[x] = solid;
-            else px_blend(x, y, rgb, alpha);
-        }
-        int xl = (int)floorf(x0f);
-        int covl = (int)(((float)(xl + 1) - x0f) * (float)alpha);
-        if (covl > 0) px_blend(xl, y, rgb, covl);
-        int xr = (int)ceilf(x1f);
-        int covr = (int)(((float)xr - x1f) * (float)alpha);
-        if (covr > 0 && xr != xl) px_blend(xr, y, rgb, covr);
-    }
-}
-
-/* Circle filled with the sky gradient: the moon's bite, so the
- * crescent matches the sky behind it row by row. */
-static void circle_sky(int cx, int cy, int r)
-{
+    uint16_t c = rgb565(rgb);
     for (int dy = -r; dy <= r; dy++) {
         int y = cy + dy;
         if (y < 0 || y >= H) continue;
         int dx = (int)sqrtf((float)(r * r - dy * dy));
-        uint16_t c = rgb565(sky_rgb(y));
+        int x0 = cx - dx, x1 = cx + dx;
+        if (x1 < 0 || x0 >= W) continue;
+        if (x0 < 0) x0 = 0;
+        if (x1 >= W) x1 = W - 1;
         uint16_t *row = s_buf + y * W;
-        int x0 = cx - dx < 0 ? 0 : cx - dx;
-        int x1 = cx + dx >= W ? W - 1 : cx + dx;
         for (int x = x0; x <= x1; x++) row[x] = c;
     }
 }
 
-static void rect_blend(int x, int y, int w, int h, uint32_t rgb, int alpha)
-{
-    for (int yy = y; yy < y + h; yy++)
-        for (int xx = x; xx < x + w; xx++)
-            px_blend(xx, yy, rgb, alpha);
-}
-
-static void line_a(int x1, int y1, int x2, int y2, int wdt, uint32_t rgb, int alpha)
+/* Thick line: square stamps along the segment, like the
+ * cartridge's canvas lines. */
+static void line_fill(int x1, int y1, int x2, int y2, int wdt, uint32_t rgb)
 {
     int dx = x2 - x1, dy = y2 - y1;
     int steps = abs(dx) > abs(dy) ? abs(dx) : abs(dy);
-    if (steps == 0) { circle_aa(x1, y1, wdt / 2.0f, rgb, alpha); return; }
+    if (steps == 0) { rect_fill(x1 - wdt / 2, y1 - wdt / 2, wdt, wdt, rgb); return; }
     for (int i = 0; i <= steps; i++) {
-        circle_aa(x1 + dx * i / steps, y1 + dy * i / steps, wdt / 2.0f, rgb, alpha);
+        int x = x1 + dx * i / steps, y = y1 + dy * i / steps;
+        rect_fill(x - wdt / 2, y - wdt / 2, wdt, wdt, rgb);
     }
 }
 
@@ -245,7 +191,7 @@ static void draw_stars(int32_t now)
         sr = sr * 1103515245u + 12345u;
         int sy = 24 + (int)((sr >> 16) % 210u);
         int tw = ((now / 600) + i) % 5 == 0 ? 3 : 2;
-        rect_blend(sx, sy, tw, tw, COL_PALE, ((now / 600) + i) % 5 == 0 ? 235 : 170);
+        rect_fill(sx, sy, tw, tw, COL_PALE);
     }
 }
 
@@ -256,46 +202,42 @@ static void draw_dome(void)
         float half2 = (float)(CX * CX) - dy * dy;
         if (half2 < 0) continue;
         int half = (int)sqrtf(half2);
-        line_a(CX - half, y, CX + half, y, 6, y == CY + 126 ? COL_SNOW : COL_GROUND, 255);
+        rect_fill(CX - half, y - 3, 2 * half + 1, 6, COL_GROUND);
     }
 }
 
-static void pine_tier(int x, int apex, int base, int w)
-{
-    triangle(x, apex, x - w, base, x + w, base, COL_PINE_D);
-    triangle(x, apex, x - w * 72 / 100, base, x + w * 72 / 100, base, COL_PINE);
-    int sy = apex + (base - apex) * 2 / 3;
-    line_a(x - w * 34 / 100, sy, x + w * 34 / 100, sy, 3, COL_SNOW, 90);
-}
-
-static void pine(int x, int base_y, int scale_pct)
+/* The cartridge's pine(), verbatim: three single-color tiers. */
+static void pine(int x, int base_y, int scale_pct, uint32_t col)
 {
     int h1 = 90 * scale_pct / 100, h2 = 80 * scale_pct / 100;
     int h3 = 70 * scale_pct / 100;
     int w1 = 62 * scale_pct / 100, w2 = 84 * scale_pct / 100;
     int w3 = 104 * scale_pct / 100;
-    pine_tier(x, base_y - h1 - h2 - h3, base_y - h2 - h3, w1);
-    pine_tier(x, base_y - h2 - h3 - 26 * scale_pct / 100, base_y - h3, w2);
-    pine_tier(x, base_y - h3 - 30 * scale_pct / 100, base_y, w3);
+    triangle(x, base_y - h1 - h2 - h3, x - w1, base_y - h2 - h3,
+             x + w1, base_y - h2 - h3, col);
+    triangle(x, base_y - h2 - h3 - 26 * scale_pct / 100,
+             x - w2, base_y - h3, x + w2, base_y - h3, col);
+    triangle(x, base_y - h3 - 30 * scale_pct / 100,
+             x - w3, base_y, x + w3, base_y, col);
 }
 
 static void draw_scene(int32_t now)
 {
     draw_stars(now);
 
-    /* Moon: halo, disc, gradient bite. */
-    circle_aa(CX + 118, 104, 41.0f, COL_MOON, 26);
-    circle_aa(CX + 118, 104, 33.0f, COL_MOON, 42);
-    circle_aa(CX + 118, 104, 27.0f, COL_MOON, 255);
-    circle_sky(CX + 132, 94, 23);
+    /* Moon with a bite taken out, flat sky in the bite. */
+    circle_fill(CX + 118, 104, 27, COL_MOON);
+    circle_fill(CX + 132, 94, 23, COL_SKY);
 
     draw_dome();
 
-    pine(CX - 142, CY + 138, 55);
-    pine(CX + 146, CY + 140, 62);
-    rect_blend(CX - 11, CY + 118, 22, 34, COL_TRUNK, 255);
-    pine(CX, CY + 128, 100);
+    /* Side pines, then the main tree. */
+    pine(CX - 142, CY + 138, 55, COL_PINE_D);
+    pine(CX + 146, CY + 140, 62, COL_PINE_D);
+    rect_fill(CX - 11, CY + 118, 22, 34, COL_TRUNK);
+    pine(CX, CY + 128, 100, COL_PINE);
 
+    /* Ornaments on the main tree. */
     static const int ORN[14][3] = {
         {-28, -86, 0}, {24, -72, 1}, {-52, -38, 1}, {8, -48, 0},
         {54, -30, 0}, {-70, 8, 0}, {-18, -2, 1}, {38, 12, 1},
@@ -304,28 +246,26 @@ static void draw_scene(int32_t now)
     };
     for (int i = 0; i < 14; i++) {
         int tw = ((now / 450) + i * 2) % 7 == 0;
-        int ox = CX + ORN[i][0], oy = CY + ORN[i][1];
-        circle_aa(ox, oy, tw ? 7.0f : 5.0f, ORN[i][2] ? COL_RED : COL_GOLD, 255);
-        px_blend(ox - 2, oy - 2, 0xFFFFFF, 210);
-        px_blend(ox - 1, oy - 2, 0xFFFFFF, 160);
+        circle_fill(CX + ORN[i][0], CY + ORN[i][1], tw ? 7 : 5,
+                    ORN[i][2] ? COL_RED : COL_GOLD);
     }
-    /* Star on top, with a soft glow under the solid strokes. */
+    /* Star on top. */
     int top_y = CY + 128 - 90 - 80 - 70;
-    line_a(CX, top_y - 16, CX, top_y + 8, 11, COL_GOLD, 46);
-    line_a(CX - 12, top_y - 4, CX + 12, top_y - 4, 11, COL_GOLD, 46);
-    line_a(CX, top_y - 16, CX, top_y + 8, 5, COL_GOLD, 255);
-    line_a(CX - 12, top_y - 4, CX + 12, top_y - 4, 5, COL_GOLD, 255);
-    line_a(CX - 9, top_y - 13, CX + 9, top_y + 5, 4, COL_GOLD, 255);
-    line_a(CX + 9, top_y - 13, CX - 9, top_y + 5, 4, COL_GOLD, 255);
+    line_fill(CX, top_y - 16, CX, top_y + 8, 5, COL_GOLD);
+    line_fill(CX - 12, top_y - 4, CX + 12, top_y - 4, 5, COL_GOLD);
+    line_fill(CX - 9, top_y - 13, CX + 9, top_y + 5, 4, COL_GOLD);
+    line_fill(CX + 9, top_y - 13, CX - 9, top_y + 5, 4, COL_GOLD);
 }
 
 static void draw(int32_t now)
 {
-    fill_sky();
+    fill_flat();
     draw_scene(now);
+    /* Flakes over everything, as the cartridge's rounded squares. */
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
-        circle_aa((int)f->x, (int)f->y, f->r, COL_SNOW, 238);
+        int r = (int)(f->r + 0.5f);
+        circle_fill((int)f->x, (int)f->y, r, COL_SNOW);
     }
     lv_obj_invalidate(s_canvas);
 }
@@ -339,7 +279,7 @@ void arcade_backdrop(lv_obj_t *parent)
         if (!bbuf) return;
         uint16_t *save = s_buf;
         s_buf = bbuf;
-        fill_sky();
+        fill_flat();
         draw_stars(0);
         draw_dome();
         s_buf = save;
@@ -519,7 +459,7 @@ lv_obj_t *snowglobe_screen(void)
 {
     if (s_screen) return s_screen;
     s_screen = lv_obj_create(NULL);
-    lv_obj_set_style_bg_color(s_screen, lv_color_hex(SKY_TOP), 0);
+    lv_obj_set_style_bg_color(s_screen, lv_color_hex(COL_SKY), 0);
     lv_obj_remove_flag(s_screen, LV_OBJ_FLAG_SCROLLABLE);
 
     s_buf = heap_caps_malloc(W * H * sizeof(uint16_t), MALLOC_CAP_SPIRAM);
@@ -535,13 +475,13 @@ lv_obj_t *snowglobe_screen(void)
     lv_label_set_text(title, "Merry Christmas");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(COL_PALE), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 30);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 34);
 
     s_hint = lv_label_create(s_screen);
     lv_label_set_text(s_hint, "shake me");
     lv_obj_set_style_text_font(s_hint, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(s_hint, lv_color_hex(0x33506B), 0);
-    lv_obj_align(s_hint, LV_ALIGN_BOTTOM_MID, 0, -34);
+    lv_obj_set_style_text_color(s_hint, lv_color_hex(COL_INK), 0);
+    lv_obj_align(s_hint, LV_ALIGN_TOP_MID, 0, H - 52);
 
     s_fps_label = lv_label_create(s_screen);
     lv_label_set_text(s_fps_label, "");

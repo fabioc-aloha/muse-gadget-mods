@@ -48,13 +48,25 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.4: 722,768 bytes, SHA-256
-`337f30fb5f314c96212c5727f0baecb15232a8a0bc325902efa5b326c024f915`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.4.bin`
+Release 2026.12.23.5: 721,632 bytes, SHA-256
+`3e21f0c85f9165aaad3e0b16feb0d1c67620a0ceafd57645641fb50c9278ee68`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.5.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .5 (same day): the cartridge look, restored. Fabio: the
+Wasm cartridge "looked great", the native .3/.4 scene "is not
+great". The scene rendering is now a faithful port of the
+cartridge's draw(): flat COL_SKY fill, hard-edged filled shapes,
+the cartridge palette (COL_PINE back to 0x14532D), the same
+stars, crescent moon, chord-line dome, single-color pines,
+ornaments and star strokes, flakes as plain filled circles.
+The .3 renderer extras (gradient sky, Bayer dithering, AA
+circles, moon halo, star glow, ornament highlights, two-tone
+pines with snow lines) are removed. Kept from .3/.4: the
+gravity-frame physics and the RGB565_SWAPPED color fix.
 
 Release .4 (same day): the color fix. Every build so far rendered
 with scrambled colors (Fabio's .3 photos: navy button magenta,
