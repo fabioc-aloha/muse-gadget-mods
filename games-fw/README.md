@@ -48,13 +48,21 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.3: 722,592 bytes, SHA-256
-`9a8a83a66853b1da8329723e98e22b20d5f537d153394ffeb354fa2b005851d3`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.3.bin`
+Release 2026.12.23.4: 722,768 bytes, SHA-256
+`337f30fb5f314c96212c5727f0baecb15232a8a0bc325902efa5b326c024f915`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.4.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .4 (same day): the color fix. Every build so far rendered
+with scrambled colors (Fabio's .3 photos: navy button magenta,
+sky a rainbow) because the CO5300 QSPI AMOLED wants byte-swapped
+RGB565 and the firmware used plain RGB565. The display is now
+LV_COLOR_FORMAT_RGB565_SWAPPED (the format the Muse firmware
+sets for its QSPI AMOLED boards) and the rasterizer stores its
+canvas pixels swapped to match.
 
 Release .3 (same day, Fabio's feedback on .2: graphics looked
 poor, and the snow should obey real gravity): the rasterizer

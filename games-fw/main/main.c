@@ -167,6 +167,11 @@ void app_main(void)
     lv_init();
     lv_tick_set_cb(tick_cb);
     s_disp = lv_display_create(LCD_W, LCD_H);
+    /* The CO5300 QSPI AMOLED wants byte-swapped RGB565 (the Muse
+     * firmware sets RGB565_SWAPPED for its QSPI AMOLED boards).
+     * Plain RGB565 renders with channels scrambled: navy buttons
+     * come out magenta and gradients go rainbow. */
+    lv_display_set_color_format(s_disp, LV_COLOR_FORMAT_RGB565_SWAPPED);
     /* Partial draw buffers in internal DMA RAM: a full-frame buffer
      * lives in PSRAM, which the SPI master cannot DMA from directly,
      * and its fallback copy buffer (a whole 434 KB frame) does not

@@ -75,9 +75,17 @@ static float s_gx = 0.0f, s_gy = 1.0f;
 
 /* ---------- rasterizer (RGB565, direct buffer writes) ---------- */
 
+/* Buffer storage is byte-swapped RGB565, matching the display's
+ * RGB565_SWAPPED format; every write goes through rgb565() or the
+ * inline quantizers below, and px_blend unswaps on read. */
+static uint16_t sw565(uint16_t v)
+{
+    return (uint16_t)((v >> 8) | (v << 8));
+}
+
 static uint16_t rgb565(uint32_t rgb)
 {
-    return (uint16_t)(((rgb >> 19) & 0x1F) << 11 | ((rgb >> 10) & 0x3F) << 5 | ((rgb >> 3) & 0x1F));
+    return sw565((uint16_t)(((rgb >> 19) & 0x1F) << 11 | ((rgb >> 10) & 0x3F) << 5 | ((rgb >> 3) & 0x1F)));
 }
 
 static uint32_t rgb_lerp(uint32_t a, uint32_t b, int t256)
@@ -97,13 +105,13 @@ static void px_blend(int x, int y, uint32_t rgb, int alpha)
 {
     if (x < 0 || x >= W || y < 0 || y >= H || alpha <= 0) return;
     if (alpha >= 255) { s_buf[y * W + x] = rgb565(rgb); return; }
-    uint16_t dst = s_buf[y * W + x];
+    uint16_t dst = sw565(s_buf[y * W + x]);
     int dr = (dst >> 11 & 0x1F) * 255 / 31, dg = (dst >> 5 & 0x3F) * 255 / 63, db = (dst & 0x1F) * 255 / 31;
     int ia = 255 - alpha;
     int r = ((int)(rgb >> 16 & 0xFF) * alpha + dr * ia) / 255;
     int g = ((int)(rgb >> 8 & 0xFF) * alpha + dg * ia) / 255;
     int b = ((int)(rgb & 0xFF) * alpha + db * ia) / 255;
-    s_buf[y * W + x] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+    s_buf[y * W + x] = sw565((uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)));
 }
 
 static void fill_sky(void)
@@ -119,7 +127,7 @@ static void fill_sky(void)
             r = r < 0 ? 0 : (r > 255 ? 255 : r);
             g = g < 0 ? 0 : (g > 255 ? 255 : g);
             b = b < 0 ? 0 : (b > 255 ? 255 : b);
-            row[x] = (uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3));
+            row[x] = sw565((uint16_t)(((r >> 3) << 11) | ((g >> 2) << 5) | (b >> 3)));
         }
     }
 }
@@ -337,7 +345,7 @@ void arcade_backdrop(lv_obj_t *parent)
         s_buf = save;
     }
     lv_obj_t *cv = lv_canvas_create(parent);
-    lv_canvas_set_buffer(cv, bbuf, W, H, LV_COLOR_FORMAT_RGB565);
+    lv_canvas_set_buffer(cv, bbuf, W, H, LV_COLOR_FORMAT_RGB565_SWAPPED);
     lv_obj_set_pos(cv, 0, 0);
     lv_obj_remove_flag(cv, LV_OBJ_FLAG_CLICKABLE);
 }
@@ -516,7 +524,7 @@ lv_obj_t *snowglobe_screen(void)
 
     s_buf = heap_caps_malloc(W * H * sizeof(uint16_t), MALLOC_CAP_SPIRAM);
     s_canvas = lv_canvas_create(s_screen);
-    lv_canvas_set_buffer(s_canvas, s_buf, W, H, LV_COLOR_FORMAT_RGB565);
+    lv_canvas_set_buffer(s_canvas, s_buf, W, H, LV_COLOR_FORMAT_RGB565_SWAPPED);
     lv_obj_set_pos(s_canvas, 0, 0);
     lv_obj_add_flag(s_canvas, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(s_canvas, canvas_event, LV_EVENT_PRESSED, NULL);
