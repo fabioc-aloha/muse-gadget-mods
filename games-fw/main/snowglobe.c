@@ -432,24 +432,46 @@ static void imu_task(void *arg)
         float a[3] = {mg[0] / 1000.0f, mg[1] / 1000.0f, mg[2] / 1000.0f};
         unsigned ev = imu_events_feed(&det, a);
         if (ev & IMU_SHAKE) s_shake_pending = 1;
-        /* Fast shake trigger: the shared detector wants four
-         * full swings before it fires, which feels laggy. Watch
-         * the dynamic acceleration instead (the reading minus a
-         * slow gravity estimate): the first sharp jolt of a shake
-         * sets the flag within a sample or two, and it keeps
-         * firing for as long as the shaking lasts. */
+        /* Quick-shake trigger: a plain turn also makes dynamic
+         * acceleration (the gravity estimate lags the rotation),
+         * so magnitude alone cannot tell a flip from a shake
+         * (Fabio's .11 regression). A shake REVERSES: track the
+         * dynamic vector's peak and count direction reversals
+         * past 0.5 g. Two reversals inside 600 ms is a shake,
+         * and it keeps firing while the shaking lasts; a turn
+         * rotates smoothly and never reverses. */
         static float g3[3];
+        static float pk[3];
+        static int32_t rev_ms[4];
+        static int rev_head;
         static int g3_ready;
         if (!g3_ready) {
             g3[0] = a[0]; g3[1] = a[1]; g3[2] = a[2];
+            for (int k = 0; k < 4; k++) rev_ms[k] = -100000;
             g3_ready = 1;
         }
-        float ddx = a[0] - g3[0], ddy = a[1] - g3[1], ddz = a[2] - g3[2];
-        float dyn = sqrtf(ddx * ddx + ddy * ddy + ddz * ddz);
+        float dv[3] = {a[0] - g3[0], a[1] - g3[1], a[2] - g3[2]};
         g3[0] += (a[0] - g3[0]) * 0.02f;
         g3[1] += (a[1] - g3[1]) * 0.02f;
         g3[2] += (a[2] - g3[2]) * 0.02f;
-        if (dyn > 0.55f) s_shake_pending = 1;
+        float dm = sqrtf(dv[0] * dv[0] + dv[1] * dv[1] + dv[2] * dv[2]);
+        float pkm = sqrtf(pk[0] * pk[0] + pk[1] * pk[1] + pk[2] * pk[2]);
+        if (dm > 0.5f) {
+            float dot = dv[0] * pk[0] + dv[1] * pk[1] + dv[2] * pk[2];
+            if (pkm > 0.5f && dot < -0.25f * pkm * pkm) {
+                int32_t nowi = (int32_t)esp_log_timestamp();
+                rev_ms[rev_head & 3] = nowi;
+                rev_head++;
+                pk[0] = dv[0]; pk[1] = dv[1]; pk[2] = dv[2];
+                int recent = 0;
+                for (int k = 0; k < 4; k++) if (nowi - rev_ms[k] < 600) recent++;
+                if (recent >= 2) s_shake_pending = 1;
+            } else if (dm > pkm) {
+                pk[0] = dv[0]; pk[1] = dv[1]; pk[2] = dv[2];
+            }
+        } else if (dm < 0.2f) {
+            pk[0] *= 0.9f; pk[1] *= 0.9f; pk[2] *= 0.9f;
+        }
         /* Axis mapping measured on the board (Fabio's test,
          * 2026-12-23): the chip's +x points up-screen and its +y
          * points left-screen (+z is out of the screen). The old
@@ -550,7 +572,6 @@ lv_obj_t *snowglobe_screen(void)
     lv_obj_add_flag(s_canvas, LV_OBJ_FLAG_CLICKABLE);
     lv_obj_add_event_cb(s_canvas, canvas_event, LV_EVENT_PRESSED, NULL);
     lv_obj_add_event_cb(s_canvas, canvas_event, LV_EVENT_PRESSING, NULL);
-    lv_obj_add_event_cb(s_canvas, canvas_event, LV_EVENT_LONG_PRESSED, NULL);
 
     lv_obj_t *title = lv_label_create(s_screen);
     lv_label_set_text(title, "Merry Christmas");

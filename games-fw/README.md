@@ -48,13 +48,33 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.11: 724,528 bytes, SHA-256
-`60140787017aefeca5b20e5ea5f5dfc8890b4c27250c4c4f64a1def0111e0a62`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.11.bin`
+Release 2026.12.23.12: 839,680 bytes, SHA-256
+`5e9e2578df64199756cd9b458a7f960c9e39ebd51a896167452ef396f4a1e720`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.12.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .12 (same day): all three games baked in, plus two
+fixes from Fabio's .11 testing. GYRE and Genius are ported
+natively from their Wasm cartridges (new gamecv.c shared
+rasterizer; gyre.c, genius.c; HUD and text as LVGL labels at the
+cartridges' positions; best scores in NVS namespaces "gyre" and
+"genius"; the top button fires/starts through a primary-button
+callback the power task dispatches on the down edge). The
+launcher lists all three games. Exit is the top button held
+1.5 s in any game (Fabio's call: more intuitive, and a screen
+hold would fight GYRE's steering and Genius's pads); the
+globe's touch long-press exit is unregistered so all three
+behave the same, and the launcher hint says so. Shake: the .11
+magnitude trigger also fired on a plain turn (the gravity
+estimate lags the rotation), so it now counts direction
+reversals of the dynamic acceleration past 0.5 g: two reversals
+inside 600 ms is a quick shake, and it keeps firing while the
+shaking lasts; a turn rotates smoothly and never reverses.
+One build note: the inserted block's peak variable is named
+pkm because pm already exists in the gravity code below it.
 
 Release .11 (same day): shake response. Fabio: shaking did not
 work very well; it should respond more quickly and spread the

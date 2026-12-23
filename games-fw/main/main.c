@@ -1,13 +1,17 @@
-/* Games firmware spike: a launcher and the native Snow Globe on the
- * Waveshare ESP32-S3-Touch-AMOLED-1.75C, with no Muse stack. Boots
- * the board through its BSP (panel, touch, codecs), runs LVGL with
- * two full-frame PSRAM buffers, and polls the QMI8658 through the
- * game's own task. Long touch inside a game returns to the launcher.
- * Power is ours too (pmu.c): the screen sleeps after 2 idle minutes
- * or on a short press of the bottom button, wakes on a tap or
- * button, and a 1.5 s hold of the bottom button powers off. */
+/* Games firmware spike: a launcher and the native games (Snow
+ * Globe, GYRE, Genius) on the Waveshare ESP32-S3-Touch-AMOLED-1.75C,
+ * with no Muse stack. Boots the board through its BSP (panel,
+ * touch, codecs), runs LVGL with two full-frame PSRAM buffers, and
+ * polls the QMI8658 through the game's own task. Holding the top
+ * button inside a game returns to the launcher. Power is ours too
+ * (pmu.c): the screen sleeps after 2 idle minutes or on a short
+ * press of the bottom button, wakes on a tap or button, and a
+ * 1.5 s hold of the bottom button powers off. */
 
 #include "snowglobe.h"
+#include "gyre.h"
+#include "genius.h"
+#include "games.h"
 #include "qmi8658.h"
 #include "tone.h"
 #include "pmu.h"
@@ -44,7 +48,20 @@ static int32_t now_ms(void)
 }
 
 static void show_launcher(void);
-static void show_game(void);
+static void show_snowglobe(void);
+static void show_gyre(void);
+static void show_genius(void);
+
+/* The running game's stop function, its primary-button handler
+ * (games.h), and whether a game is on screen at all. */
+static void (*s_stop_current)(void);
+static void (*s_primary_cb)(void);
+static bool s_in_game;
+
+void games_set_primary_cb(void (*cb)(void))
+{
+    s_primary_cb = cb;
+}
 
 /* ---------- LVGL port ---------- */
 
@@ -115,15 +132,19 @@ static void screen_on(void)
 }
 
 /* Poll the buttons and the idle timer. BOOT (bottom): a short
- * press toggles the screen; a 1.5 s hold powers the device off
- * in software. PWR (top): a short press wakes; a long hold is
- * the PMU's own hardware cutoff, armed in pmu_init. While the
- * screen is off, LVGL is paused and this task polls the touch
- * controller directly for a wake tap. */
+ * press toggles the screen (suppressed while a game is active);
+ * a 1.5 s hold powers the device off in software. PWR (top):
+ * its down edge is the running game's primary button, a short
+ * press wakes, a 1.5 s hold inside a game returns to the
+ * launcher, and the PMU's own 10 s hardware cutoff waits behind
+ * all of it, armed in pmu_init. While the screen is off, LVGL
+ * is paused and this task polls the touch controller directly
+ * for a wake tap. */
 static void power_task(void *arg)
 {
     (void)arg;
     int32_t boot_since = -1, pwr_since = -1;
+    bool pwr_exit_latched = false;
     for (;;) {
         int32_t now = now_ms();
         bool boot = gpio_get_level(BOOT_GPIO) == 0;
@@ -139,7 +160,7 @@ static void power_task(void *arg)
             }
         } else {
             if (boot_since >= 0 && now - boot_since < 500) {
-                if (s_asleep) screen_on(); else screen_off();
+                if (s_asleep) screen_on(); else if (!s_in_game) screen_off();
             }
             boot_since = -1;
         }
@@ -147,10 +168,20 @@ static void power_task(void *arg)
             if (pwr_since < 0) {
                 pwr_since = now;
                 s_last_activity_ms = now;
+                /* Down edge: the running game's primary button
+                 * (GYRE fire, Genius start). */
+                if (!s_asleep && s_in_game && s_primary_cb) s_primary_cb();
+            }
+            /* Held 1.5 s inside a game: back to the launcher,
+             * once per press. */
+            if (s_in_game && !s_asleep && !pwr_exit_latched && now - pwr_since >= 1500) {
+                pwr_exit_latched = true;
+                show_launcher();
             }
         } else {
             if (pwr_since >= 0 && now - pwr_since < 500 && s_asleep) screen_on();
             pwr_since = -1;
+            pwr_exit_latched = false;
         }
         if (s_asleep) {
             uint16_t x[1], y[1];
@@ -170,7 +201,24 @@ static void power_task(void *arg)
 
 static void game_btn_event(lv_event_t *e)
 {
-    if (lv_event_get_code(e) == LV_EVENT_CLICKED) show_game();
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    void (*show)(void) = (void (*)(void))lv_event_get_user_data(e);
+    if (show) show();
+}
+
+static void launcher_button(lv_obj_t *parent, const char *text, int y_off, void (*show)(void))
+{
+    lv_obj_t *btn = lv_button_create(parent);
+    lv_obj_set_size(btn, 250, 64);
+    lv_obj_align(btn, LV_ALIGN_CENTER, 0, y_off);
+    lv_obj_set_style_bg_color(btn, lv_color_hex(0x14304F), 0);
+    lv_obj_set_style_radius(btn, 16, 0);
+    lv_obj_add_event_cb(btn, game_btn_event, LV_EVENT_CLICKED, (void *)show);
+    lv_obj_t *bl = lv_label_create(btn);
+    lv_label_set_text(bl, text);
+    lv_obj_set_style_text_font(bl, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(bl, lv_color_hex(0xEAF2FA), 0);
+    lv_obj_center(bl);
 }
 
 static lv_obj_t *launcher_screen(void)
@@ -187,20 +235,12 @@ static lv_obj_t *launcher_screen(void)
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 84);
 
-    lv_obj_t *btn = lv_button_create(s_launcher);
-    lv_obj_set_size(btn, 250, 84);
-    lv_obj_align(btn, LV_ALIGN_CENTER, 0, -10);
-    lv_obj_set_style_bg_color(btn, lv_color_hex(0x14304F), 0);
-    lv_obj_set_style_radius(btn, 20, 0);
-    lv_obj_add_event_cb(btn, game_btn_event, LV_EVENT_CLICKED, NULL);
-    lv_obj_t *bl = lv_label_create(btn);
-    lv_label_set_text(bl, "Snow Globe");
-    lv_obj_set_style_text_font(bl, &lv_font_montserrat_28, 0);
-    lv_obj_set_style_text_color(bl, lv_color_hex(0xEAF2FA), 0);
-    lv_obj_center(bl);
+    launcher_button(s_launcher, "Snow Globe", -82, show_snowglobe);
+    launcher_button(s_launcher, "GYRE", 0, show_gyre);
+    launcher_button(s_launcher, "Genius", 82, show_genius);
 
     lv_obj_t *hint = lv_label_create(s_launcher);
-    lv_label_set_text(hint, "hold a game to come back here");
+    lv_label_set_text(hint, "hold the top button to come back here");
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_16, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
     lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -64);
@@ -209,14 +249,35 @@ static lv_obj_t *launcher_screen(void)
 
 static void show_launcher(void)
 {
-    snowglobe_stop();
+    if (s_stop_current) s_stop_current();
+    s_stop_current = NULL;
+    games_set_primary_cb(NULL);
+    s_in_game = false;
     lv_screen_load(launcher_screen());
 }
 
-static void show_game(void)
+static void show_snowglobe(void)
 {
     lv_screen_load(snowglobe_screen());
     snowglobe_start();
+    s_stop_current = snowglobe_stop;
+    s_in_game = true;
+}
+
+static void show_gyre(void)
+{
+    lv_screen_load(gyre_screen());
+    gyre_start();
+    s_stop_current = gyre_stop;
+    s_in_game = true;
+}
+
+static void show_genius(void)
+{
+    lv_screen_load(genius_screen());
+    genius_start();
+    s_stop_current = genius_stop;
+    s_in_game = true;
 }
 
 /* ---------- boot ---------- */
@@ -291,6 +352,8 @@ void app_main(void)
     lv_indev_set_display(indev, s_disp);
 
     snowglobe_set_exit_cb(show_launcher);
+    gyre_set_exit_cb(show_launcher);
+    genius_set_exit_cb(show_launcher);
     lv_screen_load(launcher_screen());
     s_last_activity_ms = now_ms();
     xTaskCreate(lvgl_task, "lvgl", 8192, NULL, 5, NULL);
