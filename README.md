@@ -169,8 +169,11 @@ Pages from processing the site).
 
 - `firmware/` built app images
 - `config/` sdkconfig fragments (the actual deltas vs upstream)
-- `docs/` build reports and feature designs
+- `docs/` build reports and feature designs, including
+  `docs/GAMES-FIRMWARE.md`, the games firmware reference
 - `features/` feature modules and their SDK changes
 - `avatar/` the Freddy pixel renderer and its previews
+- `games/` the Wasm game cartridges (GYRE, Genius, Snow Globe)
+- `games-fw/` the dedicated native games firmware (Freddy's Arcade)
 
 Upstream SDK: https://github.com/facebookincubator/muse-gadget-sdk

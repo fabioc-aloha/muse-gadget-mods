@@ -11,6 +11,16 @@ on the web flasher, and GYRE is authored, compiled, and host-tested
 (`docs/BUILD-REPORT-ARCADE.md`). What remains is on the device: flash,
 turn on Run apps, install, play.
 
+Progress 2026-12-23: the plan outgrew the cartridge platform. GYRE
+was signed off on the board, Genius and a Snow Globe cartridge
+followed, and the Wasm ceiling (~9 fps full-screen, 21 Hz motion)
+led Fabio to approve a dedicated native games firmware instead:
+Freddy's Arcade, with the three cartridges ported natively plus
+Freddy Slots, a paged tile launcher, a Settings page, and its own
+power management. Current release 2026.12.23.15. The full record
+is `docs/GAMES-FIRMWARE.md`; the cartridges remain in `games/` and
+still run on the Arcade edition.
+
 ## The hardware we are designing for
 
 - Waveshare ESP32-S3-Touch-AMOLED-1.75C: 466×466 round AMOLED,

@@ -3,31 +3,34 @@
 A standalone ESP-IDF firmware for the Waveshare
 ESP32-S3-Touch-AMOLED-1.75C that hosts games natively: no Muse
 stack, no voice, no pairing, no token. It boots into the Freddy's
-Arcade launcher. Fabio approved the spike on 2026-12-23 ("Can we
-use a firmware just to host the games and not muse? Simplify the
-firmware and use all hardware capabilities").
+Arcade launcher: a paged 2x2 tile grid with four games (Snow
+Globe, GYRE, Genius, Freddy Slots) and a Settings page. Fabio
+approved the spike on 2026-12-23 ("Can we use a firmware just to
+host the games and not muse? Simplify the firmware and use all
+hardware capabilities"); it stopped being a spike the same day.
 
-First game: **Snow Globe**, a native port of the Wasm cartridge.
-Same scene and physics, but rendered by a hand-rolled RGB565
-rasterizer straight into the canvas buffer, with the QMI8658
-polled at 125 Hz (the Muse firmware samples it at 21 Hz) and
-ES8311 tone synthesis for the chime. An on-screen fps counter is
-the spike's proof: the Wasm platform ceiling measured ~9 fps;
-native should be far above it. On-device numbers are Fabio's to
-read off the screen.
+The full reference (architecture, buttons and power, game rules,
+NVS map, how to add a game, version history) is
+`docs/GAMES-FIRMWARE.md` in this repo. This file keeps the build
+notes and the per-release record.
 
 ## Layout
 
-- `main/main.c`: boot (BSP panel + touch, LVGL with two full-frame
-  PSRAM buffers, render mode FULL), the launcher screen, screen
-  switching.
-- `main/snowglobe.c`: the game; canvas events stir, an IMU task
-  feeds the shared `imu_events` detector for shake and tilt wind;
-  long-press exits to the launcher.
+- `main/main.c`: boot (BSP panel + touch; LVGL partial rendering
+  through two 60-line internal-DMA draw buffers), the launcher,
+  the Settings screen, screen switching, and the power task
+  (buttons, sleep, power off; it only sets flags, the LVGL task
+  does the touching).
+- `main/gamecv.c`: shared canvas rasterizer for the games
+  (RGB565, byte-swapped like the display).
+- `main/snowglobe.c`, `main/gyre.c`, `main/genius.c`,
+  `main/slots.c`: the four games. Each owns a PSRAM canvas, a
+  33 ms LVGL timer, and an NVS namespace for its scores.
 - `main/qmi8658.c`: the Muse driver's register sequence with one
   change, CTRL2 = 0x06 (125 Hz) instead of 0x0d (21 Hz).
 - `main/imu_events.c`: verbatim copy from the SDK boards folder
   (Apache license header intact).
+- `main/pmu.c`: AXP2101 key arming and software power-off.
 - `main/tone.c`: ES8311 playback through the BSP codec, queue +
   worker, sine bursts with raised-cosine fades; same clamps as
   the speaker capability (hz 100..8000, ms 1..2000, volume 0..100).
