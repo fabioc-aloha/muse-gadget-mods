@@ -2,11 +2,16 @@
  * Waveshare ESP32-S3-Touch-AMOLED-1.75C, with no Muse stack. Boots
  * the board through its BSP (panel, touch, codecs), runs LVGL with
  * two full-frame PSRAM buffers, and polls the QMI8658 through the
- * game's own task. Long touch inside a game returns to the launcher. */
+ * game's own task. Long touch inside a game returns to the launcher.
+ * Power is ours too (pmu.c): the screen sleeps after 2 idle minutes
+ * or on a short press of the bottom button, wakes on a tap or
+ * button, and a 1.5 s hold of the bottom button powers off. */
 
 #include "snowglobe.h"
 #include "qmi8658.h"
 #include "tone.h"
+#include "pmu.h"
+#include "driver/gpio.h"
 #include "bsp/esp32_s3_touch_amoled_1_75c.h"
 #include "bsp/touch.h"
 #include "esp_lcd_panel_io.h"
@@ -30,6 +35,13 @@ static esp_lcd_panel_handle_t s_panel;
 static esp_lcd_touch_handle_t s_touch;
 static lv_display_t *s_disp;
 static lv_obj_t *s_launcher;
+static volatile int32_t s_last_activity_ms;
+static volatile bool s_asleep;
+
+static int32_t now_ms(void)
+{
+    return (int32_t)(esp_timer_get_time() / 1000);
+}
 
 static void show_launcher(void);
 static void show_game(void);
@@ -64,6 +76,7 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data)
         data->point.x = x[0];
         data->point.y = y[0];
         data->state = LV_INDEV_STATE_PRESSED;
+        s_last_activity_ms = now_ms();
     } else {
         data->state = LV_INDEV_STATE_RELEASED;
     }
@@ -73,8 +86,83 @@ static void lvgl_task(void *arg)
 {
     (void)arg;
     for (;;) {
-        lv_timer_handler();
+        if (!s_asleep) lv_timer_handler();
         vTaskDelay(pdMS_TO_TICKS(5));
+    }
+}
+
+/* ---------- power: screen sleep, wake, and off ---------- */
+
+#define IDLE_OFF_MS 120000 /* matches the Muse firmware's sleep default */
+#define BOOT_GPIO GPIO_NUM_0 /* bottom button, low while held */
+#define PWR_GPIO GPIO_NUM_3  /* top button, high while held (inverted) */
+
+static void screen_off(void)
+{
+    if (s_asleep) return;
+    s_asleep = true;
+    esp_lcd_panel_disp_on_off(s_panel, false);
+    ESP_LOGI(TAG, "screen off");
+}
+
+static void screen_on(void)
+{
+    if (!s_asleep) return;
+    esp_lcd_panel_disp_on_off(s_panel, true);
+    s_asleep = false;
+    s_last_activity_ms = now_ms();
+    ESP_LOGI(TAG, "screen on");
+}
+
+/* Poll the buttons and the idle timer. BOOT (bottom): a short
+ * press toggles the screen; a 1.5 s hold powers the device off
+ * in software. PWR (top): a short press wakes; a long hold is
+ * the PMU's own hardware cutoff, armed in pmu_init. While the
+ * screen is off, LVGL is paused and this task polls the touch
+ * controller directly for a wake tap. */
+static void power_task(void *arg)
+{
+    (void)arg;
+    int32_t boot_since = -1, pwr_since = -1;
+    for (;;) {
+        int32_t now = now_ms();
+        bool boot = gpio_get_level(BOOT_GPIO) == 0;
+        bool pwr = gpio_get_level(PWR_GPIO) == 1;
+        if (boot) {
+            if (boot_since < 0) {
+                boot_since = now;
+                s_last_activity_ms = now;
+            }
+            if (now - boot_since >= 1500) {
+                pmu_power_off(); /* does not return on success */
+                boot_since = now; /* write failed: retry in 1.5 s */
+            }
+        } else {
+            if (boot_since >= 0 && now - boot_since < 500) {
+                if (s_asleep) screen_on(); else screen_off();
+            }
+            boot_since = -1;
+        }
+        if (pwr) {
+            if (pwr_since < 0) {
+                pwr_since = now;
+                s_last_activity_ms = now;
+            }
+        } else {
+            if (pwr_since >= 0 && now - pwr_since < 500 && s_asleep) screen_on();
+            pwr_since = -1;
+        }
+        if (s_asleep) {
+            uint16_t x[1], y[1];
+            uint8_t count = 0;
+            esp_lcd_touch_read_data(s_touch);
+            if (esp_lcd_touch_get_coordinates(s_touch, x, y, NULL, &count, 1) && count > 0) {
+                screen_on();
+            }
+        } else if (now - s_last_activity_ms >= IDLE_OFF_MS) {
+            screen_off();
+        }
+        vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
 
@@ -148,6 +236,16 @@ void app_main(void)
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "IMU init failed (%s): shake and tilt off", esp_err_to_name(err));
     }
+    err = pmu_init(bsp_i2c_get_handle());
+    if (err != ESP_OK) {
+        ESP_LOGW(TAG, "PMU init failed (%s): no software power off", esp_err_to_name(err));
+    }
+    gpio_set_direction(BOOT_GPIO, GPIO_MODE_INPUT);
+    gpio_pullup_en(BOOT_GPIO);
+    gpio_pulldown_dis(BOOT_GPIO);
+    gpio_set_direction(PWR_GPIO, GPIO_MODE_INPUT);
+    gpio_pulldown_en(PWR_GPIO);
+    gpio_pullup_dis(PWR_GPIO);
 
     const bsp_display_config_t panel_cfg = { .max_transfer_sz = LCD_W * DRAW_LINES * 2 };
     esp_lcd_panel_io_handle_t io;
@@ -194,6 +292,8 @@ void app_main(void)
 
     snowglobe_set_exit_cb(show_launcher);
     lv_screen_load(launcher_screen());
+    s_last_activity_ms = now_ms();
     xTaskCreate(lvgl_task, "lvgl", 8192, NULL, 5, NULL);
+    xTaskCreate(power_task, "power", 4096, NULL, 4, NULL);
     ESP_LOGI(TAG, "launcher up");
 }

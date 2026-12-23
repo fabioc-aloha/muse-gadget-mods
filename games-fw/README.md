@@ -48,13 +48,29 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.9: 722,016 bytes, SHA-256
-`a9ebf17649bda95b20c782e14c47b31e4740e213e9cde15cff8ae7e87b661e06`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.9.bin`
+Release 2026.12.23.10: 724,240 bytes, SHA-256
+`4d2c8d6fd83f6bce7ae5d14b0250aaef0608f75ca53e7de14fe2a74b7a7b579d`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.10.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .10 (same day): power management. Fabio: the screen
+never went off and the device could not be turned off, because
+the spike never talked to the AXP2101 PMU at all. New pmu.c
+mirrors the Muse SDK's muse_pmu for this board: it arms both
+hardware key shutdowns (REG22 bit1, REG10 bit2), sets the PWR
+hold-off to 10 s and clears the unused IRQs. A power task in
+main.c polls the buttons (BOOT = GPIO0, low while held; PWR =
+GPIO3, high while held through its inverter): bottom button
+short press toggles the screen, 1.5 s hold writes the AXP2101
+soft power-off; top button short press wakes; the screen also
+sleeps after 2 idle minutes (the Muse firmware's default) and
+wakes on a tap, which the power task polls directly from the
+touch controller while LVGL is paused. Sleep here is panel-off
+only; the SoC keeps running, so battery drain while asleep is
+higher than the Muse firmware's deep sleep.
 
 Release .9 (same day): the real-globe model, Fabio's call. The
 .8 parking still read as a conveyor on the sides and lost
