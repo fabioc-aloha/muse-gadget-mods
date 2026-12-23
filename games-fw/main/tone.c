@@ -71,8 +71,16 @@ esp_err_t tone_init(void)
     return ESP_OK;
 }
 
+static int s_tone_enabled = 1;
+
+void tone_set_enabled(int on)
+{
+    s_tone_enabled = on;
+}
+
 void tone_play(float hz, float ms, float volume)
 {
+    if (!s_tone_enabled) return;
     if (!s_q) return;
     if (hz < 100.0f) hz = 100.0f;
     if (hz > 8000.0f) hz = 8000.0f;

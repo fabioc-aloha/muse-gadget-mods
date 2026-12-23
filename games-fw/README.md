@@ -48,13 +48,32 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.14: 843,616 bytes, SHA-256
-`211fc0c8bf03e177bb4fd8a8e695d1f2a95c9df5ea5fe9bfa651018fa88ae988`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.14.bin`
+Release 2026.12.23.15: 847,280 bytes, SHA-256
+`1f0240ff894fed84d861ff61d0f14b3b39d7cd5705215e770b06548577bc3db2`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.15.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .15 (same day): launcher redesign plus Settings. The
+button stack (full at four games) is now a paged 2x2 tile grid:
+tiles are rebuilt per page from a GAMES table, swipes turn the
+page (LV_EVENT_GESTURE on the launcher, tiles bubble), page
+dots appear when there is more than one page, and each tile
+shows a fresh NVS sublabel (GYRE and Genius best, Slots bank,
+the globe's "shake the snow"). A Settings pill under the grid
+opens a settings screen with: Sound (a master gate in tone.c),
+Screen sleep (cycles 30 sec / 1 min / 2 min / 5 min / Off,
+drives the power task's idle timeout, 0 = never), Brightness
+(BSP brightness_set, 25..100, applied live and at boot), and
+Scores reset (two-tap confirm, erases the gyre, genius and
+slots NVS namespaces). Settings live in NVS namespace
+"launcher" (sound, sleep_ms, bright), loaded at boot. Leaving
+Settings is the Back pill or the top-button hold: the exit
+condition in the power task now keys on s_exit_armed, set by
+games and Settings alike. The old launcher hint moved into the
+Settings screen.
 
 Release .14 (same day): Freddy Slots, a fourth game, written
 native for this firmware (slots.c; there is no cartridge

@@ -7,3 +7,5 @@
 
 esp_err_t tone_init(void);
 void tone_play(float hz, float ms, float volume);
+/* Master sound switch (the launcher's Settings page owns it). */
+void tone_set_enabled(int on);

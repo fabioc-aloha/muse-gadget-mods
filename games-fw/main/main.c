@@ -26,11 +26,16 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "nvs_flash.h"
+#include "nvs.h"
+#include "bsp/display.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include <stdio.h>
 #include <string.h>
 
 static const char *TAG = "games";
+
+#define FW_VERSION "2026.12.23.15"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -53,6 +58,7 @@ static void show_snowglobe(void);
 static void show_gyre(void);
 static void show_genius(void);
 static void show_slots(void);
+static void show_settings(void);
 
 /* The running game's stop function, its primary-button handler
  * (games.h), and whether a game is on screen at all. */
@@ -67,6 +73,50 @@ static bool s_in_game;
  * title-screen reset touching labels from the wrong task). */
 static volatile bool s_primary_pending;
 static volatile bool s_exit_pending;
+
+/* Set by every screen the top-button hold should leave (games
+ * and Settings); cleared on the launcher itself. */
+static bool s_exit_armed;
+
+/* ---------- settings (NVS namespace "launcher") ---------- */
+
+static int32_t s_idle_off_ms = 120000;
+static int s_sound_on = 1;
+static int s_bright = 100;
+static lv_obj_t *s_settings_screen;
+
+static int nvs_u32_or(const char *ns, const char *key, int dflt)
+{
+    nvs_handle_t h;
+    int v = dflt;
+    if (nvs_open(ns, NVS_READONLY, &h) == ESP_OK) {
+        uint32_t u;
+        if (nvs_get_u32(h, key, &u) == ESP_OK) v = (int)u;
+        nvs_close(h);
+    }
+    return v;
+}
+
+static void settings_save(void)
+{
+    nvs_handle_t h;
+    if (nvs_open("launcher", NVS_READWRITE, &h) == ESP_OK) {
+        nvs_set_u32(h, "sound", (uint32_t)s_sound_on);
+        nvs_set_u32(h, "sleep_ms", (uint32_t)s_idle_off_ms);
+        nvs_set_u32(h, "bright", (uint32_t)s_bright);
+        nvs_commit(h);
+        nvs_close(h);
+    }
+}
+
+static void settings_load(void)
+{
+    s_sound_on = nvs_u32_or("launcher", "sound", 1);
+    s_idle_off_ms = nvs_u32_or("launcher", "sleep_ms", 120000);
+    s_bright = nvs_u32_or("launcher", "bright", 100);
+    if (s_bright < 25) s_bright = 25;
+    if (s_bright > 100) s_bright = 100;
+}
 
 void games_set_primary_cb(void (*cb)(void))
 {
@@ -198,7 +248,7 @@ static void power_task(void *arg)
             }
             /* Held 1.5 s inside a game: queue the return to
              * the launcher, once per press. */
-            if (s_in_game && !s_asleep && !pwr_exit_latched && now - pwr_since >= 1500) {
+            if (s_exit_armed && !s_asleep && !pwr_exit_latched && now - pwr_since >= 1500) {
                 pwr_exit_latched = true;
                 s_exit_pending = true;
             }
@@ -214,7 +264,7 @@ static void power_task(void *arg)
             if (esp_lcd_touch_get_coordinates(s_touch, x, y, NULL, &count, 1) && count > 0) {
                 screen_on();
             }
-        } else if (now - s_last_activity_ms >= IDLE_OFF_MS) {
+        } else if (s_idle_off_ms > 0 && now - s_last_activity_ms >= s_idle_off_ms) {
             screen_off();
         }
         vTaskDelay(pdMS_TO_TICKS(20));
@@ -230,19 +280,105 @@ static void game_btn_event(lv_event_t *e)
     if (show) show();
 }
 
-static void launcher_button(lv_obj_t *parent, const char *text, int y_off, void (*show)(void))
+/* The launcher is a paged 2x2 tile grid (swipe for more pages),
+ * so it scales past the four games that fit the old button
+ * stack. Each tile carries the game's best or bank as a
+ * sublabel, read fresh from NVS on every visit. */
+static void sub_best(const char *ns, char *buf, size_t n)
 {
-    lv_obj_t *btn = lv_button_create(parent);
-    lv_obj_set_size(btn, 250, 56);
-    lv_obj_align(btn, LV_ALIGN_CENTER, 0, y_off);
-    lv_obj_set_style_bg_color(btn, lv_color_hex(0x14304F), 0);
-    lv_obj_set_style_radius(btn, 16, 0);
-    lv_obj_add_event_cb(btn, game_btn_event, LV_EVENT_CLICKED, (void *)show);
-    lv_obj_t *bl = lv_label_create(btn);
-    lv_label_set_text(bl, text);
-    lv_obj_set_style_text_font(bl, &lv_font_montserrat_28, 0);
-    lv_obj_set_style_text_color(bl, lv_color_hex(0xEAF2FA), 0);
-    lv_obj_center(bl);
+    int v = nvs_u32_or(ns, "best", -1);
+    if (v >= 0) snprintf(buf, n, "best %d", v);
+    else snprintf(buf, n, "not played yet");
+}
+static void sub_gyre(char *buf, size_t n) { sub_best("gyre", buf, n); }
+static void sub_genius(char *buf, size_t n) { sub_best("genius", buf, n); }
+static void sub_slots(char *buf, size_t n)
+{
+    snprintf(buf, n, "bank %d", nvs_u32_or("slots", "credits", 100));
+}
+static void sub_globe(char *buf, size_t n) { snprintf(buf, n, "shake the snow"); }
+
+typedef struct {
+    const char *name;
+    uint32_t color;
+    void (*show)(void);
+    void (*sub)(char *buf, size_t n);
+} game_entry_t;
+
+static const game_entry_t GAMES[] = {
+    { "Snow Globe", 0x14304F, show_snowglobe, sub_globe },
+    { "GYRE", 0x4A2320, show_gyre, sub_gyre },
+    { "Genius", 0x2E2145, show_genius, sub_genius },
+    { "Freddy Slots", 0x4A3608, show_slots, sub_slots },
+};
+#define GAME_COUNT ((int)(sizeof(GAMES) / sizeof(GAMES[0])))
+#define PER_PAGE 4
+
+static lv_obj_t *s_page_box;
+static lv_obj_t *s_dots_box;
+static int s_page;
+
+static void launcher_build_page(void)
+{
+    if (!s_page_box) return;
+    lv_obj_clean(s_page_box);
+    if (s_dots_box) lv_obj_clean(s_dots_box);
+    int pages = (GAME_COUNT + PER_PAGE - 1) / PER_PAGE;
+    if (s_page >= pages) s_page = pages - 1;
+    if (s_page < 0) s_page = 0;
+    int base = s_page * PER_PAGE;
+    for (int i = 0; i < PER_PAGE && base + i < GAME_COUNT; i++) {
+        const game_entry_t *g = &GAMES[base + i];
+        lv_obj_t *tile = lv_button_create(s_page_box);
+        lv_obj_set_pos(tile, 57 + (i % 2) * 184, 100 + (i / 2) * 148);
+        lv_obj_set_size(tile, 168, 132);
+        lv_obj_set_style_bg_color(tile, lv_color_hex(g->color), 0);
+        lv_obj_set_style_radius(tile, 18, 0);
+        lv_obj_add_flag(tile, LV_OBJ_FLAG_GESTURE_BUBBLE);
+        lv_obj_add_event_cb(tile, game_btn_event, LV_EVENT_CLICKED, (void *)g->show);
+        lv_obj_t *nm = lv_label_create(tile);
+        lv_label_set_text(nm, g->name);
+        lv_obj_set_width(nm, 160);
+        lv_obj_set_style_text_align(nm, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_text_font(nm, &lv_font_montserrat_20, 0);
+        lv_obj_set_style_text_color(nm, lv_color_hex(0xEAF2FA), 0);
+        lv_obj_align(nm, LV_ALIGN_CENTER, 0, -14);
+        char buf[32];
+        g->sub(buf, sizeof(buf));
+        lv_obj_t *sb = lv_label_create(tile);
+        lv_label_set_text(sb, buf);
+        lv_obj_set_width(sb, 160);
+        lv_obj_set_style_text_align(sb, LV_TEXT_ALIGN_CENTER, 0);
+        lv_obj_set_style_text_font(sb, &lv_font_montserrat_14, 0);
+        lv_obj_set_style_text_color(sb, lv_color_hex(0x8E8CA8), 0);
+        lv_obj_align(sb, LV_ALIGN_CENTER, 0, 14);
+    }
+    if (s_dots_box && pages > 1) {
+        int total_w = pages * 18 - 8;
+        for (int p = 0; p < pages; p++) {
+            lv_obj_t *d = lv_obj_create(s_dots_box);
+            lv_obj_set_pos(d, (LCD_W - total_w) / 2 + p * 18, 0);
+            lv_obj_set_size(d, 10, 10);
+            lv_obj_set_style_radius(d, 5, 0);
+            lv_obj_set_style_border_width(d, 0, 0);
+            lv_obj_set_style_bg_color(d, lv_color_hex(p == s_page ? 0xD8D5CC : 0x23232B), 0);
+            lv_obj_remove_flag(d, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+        }
+    }
+}
+
+static void launcher_gesture(lv_event_t *e)
+{
+    if (lv_event_get_code(e) != LV_EVENT_GESTURE) return;
+    lv_dir_t dir = lv_indev_get_gesture_dir(lv_indev_active());
+    int pages = (GAME_COUNT + PER_PAGE - 1) / PER_PAGE;
+    if (dir == LV_DIR_LEFT && s_page < pages - 1) { s_page++; launcher_build_page(); }
+    else if (dir == LV_DIR_RIGHT && s_page > 0) { s_page--; launcher_build_page(); }
+}
+
+static void settings_btn_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED) show_settings();
 }
 
 static lv_obj_t *launcher_screen(void)
@@ -252,23 +388,41 @@ static lv_obj_t *launcher_screen(void)
     lv_obj_set_style_bg_color(s_launcher, lv_color_hex(0x0B1D33), 0);
     lv_obj_remove_flag(s_launcher, LV_OBJ_FLAG_SCROLLABLE);
     arcade_backdrop(s_launcher);
+    lv_obj_add_event_cb(s_launcher, launcher_gesture, LV_EVENT_GESTURE, NULL);
 
     lv_obj_t *title = lv_label_create(s_launcher);
     lv_label_set_text(title, "Freddy's Arcade");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 48);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 44);
 
-    launcher_button(s_launcher, "Snow Globe", -117, show_snowglobe);
-    launcher_button(s_launcher, "GYRE", -39, show_gyre);
-    launcher_button(s_launcher, "Genius", 39, show_genius);
-    launcher_button(s_launcher, "Freddy Slots", 117, show_slots);
+    s_page_box = lv_obj_create(s_launcher);
+    lv_obj_set_pos(s_page_box, 0, 0);
+    lv_obj_set_size(s_page_box, LCD_W, LCD_H);
+    lv_obj_set_style_bg_opa(s_page_box, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(s_page_box, 0, 0);
+    lv_obj_remove_flag(s_page_box, LV_OBJ_FLAG_SCROLLABLE);
 
-    lv_obj_t *hint = lv_label_create(s_launcher);
-    lv_label_set_text(hint, "hold the top button to come back here");
-    lv_obj_set_style_text_font(hint, &lv_font_montserrat_16, 0);
-    lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
-    lv_obj_align(hint, LV_ALIGN_BOTTOM_MID, 0, -48);
+    s_dots_box = lv_obj_create(s_launcher);
+    lv_obj_set_pos(s_dots_box, 0, 390);
+    lv_obj_set_size(s_dots_box, LCD_W, 12);
+    lv_obj_set_style_bg_opa(s_dots_box, LV_OPA_TRANSP, 0);
+    lv_obj_set_style_border_width(s_dots_box, 0, 0);
+    lv_obj_remove_flag(s_dots_box, LV_OBJ_FLAG_SCROLLABLE | LV_OBJ_FLAG_CLICKABLE);
+
+    lv_obj_t *setbtn = lv_button_create(s_launcher);
+    lv_obj_set_size(setbtn, 130, 34);
+    lv_obj_align(setbtn, LV_ALIGN_BOTTOM_MID, 0, -18);
+    lv_obj_set_style_bg_color(setbtn, lv_color_hex(0x23232B), 0);
+    lv_obj_set_style_radius(setbtn, 17, 0);
+    lv_obj_add_event_cb(setbtn, settings_btn_event, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *sl = lv_label_create(setbtn);
+    lv_label_set_text(sl, "Settings");
+    lv_obj_set_style_text_font(sl, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(sl, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_center(sl);
+
+    launcher_build_page();
     return s_launcher;
 }
 
@@ -278,6 +432,8 @@ static void show_launcher(void)
     s_stop_current = NULL;
     games_set_primary_cb(NULL);
     s_in_game = false;
+    s_exit_armed = false;
+    launcher_build_page();
     lv_screen_load(launcher_screen());
 }
 
@@ -287,6 +443,7 @@ static void show_snowglobe(void)
     snowglobe_start();
     s_stop_current = snowglobe_stop;
     s_in_game = true;
+    s_exit_armed = true;
 }
 
 static void show_gyre(void)
@@ -295,6 +452,7 @@ static void show_gyre(void)
     gyre_start();
     s_stop_current = gyre_stop;
     s_in_game = true;
+    s_exit_armed = true;
 }
 
 static void show_genius(void)
@@ -303,6 +461,7 @@ static void show_genius(void)
     genius_start();
     s_stop_current = genius_stop;
     s_in_game = true;
+    s_exit_armed = true;
 }
 
 static void show_slots(void)
@@ -311,6 +470,178 @@ static void show_slots(void)
     slots_start();
     s_stop_current = slots_stop;
     s_in_game = true;
+    s_exit_armed = true;
+}
+
+/* ---------- settings screen ---------- */
+
+static lv_obj_t *s_set_sleep_label;
+static lv_obj_t *s_set_reset_label;
+static int32_t s_reset_armed_until;
+
+static const int32_t SLEEP_STEPS[] = {30000, 60000, 120000, 300000, 0};
+static const char *SLEEP_LABELS[] = {"30 sec", "1 min", "2 min", "5 min", "Off"};
+#define SLEEP_COUNT ((int)(sizeof(SLEEP_STEPS) / sizeof(SLEEP_STEPS[0])))
+
+static void sleep_label_update(void)
+{
+    const char *txt = "2 min";
+    for (int i = 0; i < SLEEP_COUNT; i++)
+        if (SLEEP_STEPS[i] == s_idle_off_ms) txt = SLEEP_LABELS[i];
+    if (s_set_sleep_label) lv_label_set_text(s_set_sleep_label, txt);
+}
+
+static void sound_event(lv_event_t *e)
+{
+    lv_obj_t *sw = lv_event_get_target_obj(e);
+    s_sound_on = lv_obj_has_state(sw, LV_STATE_CHECKED) ? 1 : 0;
+    tone_set_enabled(s_sound_on);
+    settings_save();
+}
+
+static void sleep_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    int cur = 2;
+    for (int i = 0; i < SLEEP_COUNT; i++)
+        if (SLEEP_STEPS[i] == s_idle_off_ms) cur = i;
+    s_idle_off_ms = SLEEP_STEPS[(cur + 1) % SLEEP_COUNT];
+    sleep_label_update();
+    settings_save();
+}
+
+static void bright_event(lv_event_t *e)
+{
+    lv_obj_t *sl = lv_event_get_target_obj(e);
+    s_bright = (int)lv_slider_get_value(sl);
+    bsp_display_brightness_set(s_bright);
+    if (lv_event_get_code(e) == LV_EVENT_RELEASED) settings_save();
+}
+
+static void reset_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    int32_t now = now_ms();
+    if (now > s_reset_armed_until) {
+        s_reset_armed_until = now + 3000;
+        lv_label_set_text(s_set_reset_label, "Sure?");
+        return;
+    }
+    s_reset_armed_until = 0;
+    static const char *NS[] = {"gyre", "genius", "slots"};
+    for (int i = 0; i < 3; i++) {
+        nvs_handle_t h;
+        if (nvs_open(NS[i], NVS_READWRITE, &h) == ESP_OK) {
+            nvs_erase_all(h);
+            nvs_commit(h);
+            nvs_close(h);
+        }
+    }
+    lv_label_set_text(s_set_reset_label, "Done");
+}
+
+static void back_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED) show_launcher();
+}
+
+static void settings_label(lv_obj_t *scr, int y, const char *name)
+{
+    lv_obj_t *l = lv_label_create(scr);
+    lv_label_set_text(l, name);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_set_pos(l, 64, y);
+}
+
+static lv_obj_t *settings_button(lv_obj_t *scr, int y, lv_obj_t **label_out)
+{
+    lv_obj_t *b = lv_button_create(scr);
+    lv_obj_set_pos(b, 282, y - 6);
+    lv_obj_set_size(b, 120, 42);
+    lv_obj_set_style_bg_color(b, lv_color_hex(0x23232B), 0);
+    lv_obj_set_style_radius(b, 12, 0);
+    lv_obj_t *l = lv_label_create(b);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_center(l);
+    *label_out = l;
+    return b;
+}
+
+static lv_obj_t *settings_screen(void)
+{
+    if (s_settings_screen) return s_settings_screen;
+    lv_obj_t *scr = lv_obj_create(NULL);
+    s_settings_screen = scr;
+    lv_obj_set_style_bg_color(scr, lv_color_hex(0x121214), 0);
+    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *title = lv_label_create(scr);
+    lv_label_set_text(title, "Settings");
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 44);
+
+    settings_label(scr, 116, "Sound");
+    lv_obj_t *sw = lv_switch_create(scr);
+    lv_obj_set_pos(sw, 322, 112);
+    if (s_sound_on) lv_obj_add_state(sw, LV_STATE_CHECKED);
+    lv_obj_add_event_cb(sw, sound_event, LV_EVENT_VALUE_CHANGED, NULL);
+
+    settings_label(scr, 176, "Screen sleep");
+    lv_obj_t *sb = settings_button(scr, 176, &s_set_sleep_label);
+    lv_obj_add_event_cb(sb, sleep_event, LV_EVENT_CLICKED, NULL);
+    sleep_label_update();
+
+    settings_label(scr, 236, "Brightness");
+    lv_obj_t *sl = lv_slider_create(scr);
+    lv_obj_set_pos(sl, 216, 244);
+    lv_obj_set_size(sl, 186, 12);
+    lv_slider_set_range(sl, 25, 100);
+    lv_slider_set_value(sl, s_bright, LV_ANIM_OFF);
+    lv_obj_add_event_cb(sl, bright_event, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(sl, bright_event, LV_EVENT_RELEASED, NULL);
+
+    settings_label(scr, 296, "Scores");
+    lv_obj_t *rb = settings_button(scr, 296, &s_set_reset_label);
+    lv_label_set_text(s_set_reset_label, "Reset");
+    lv_obj_add_event_cb(rb, reset_event, LV_EVENT_CLICKED, NULL);
+
+    lv_obj_t *hint = lv_label_create(scr);
+    lv_label_set_text(hint, "In a game, hold the top button to come back.");
+    lv_obj_set_width(hint, 360);
+    lv_obj_set_pos(hint, (LCD_W - 360) / 2, 352);
+    lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(hint, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
+
+    lv_obj_t *ver = lv_label_create(scr);
+    lv_label_set_text(ver, "Games " FW_VERSION);
+    lv_obj_set_width(ver, 300);
+    lv_obj_set_pos(ver, (LCD_W - 300) / 2, 378);
+    lv_obj_set_style_text_align(ver, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(ver, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(ver, lv_color_hex(0x8E8CA8), 0);
+
+    lv_obj_t *back = lv_button_create(scr);
+    lv_obj_set_size(back, 130, 34);
+    lv_obj_align(back, LV_ALIGN_BOTTOM_MID, 0, -18);
+    lv_obj_set_style_bg_color(back, lv_color_hex(0x23232B), 0);
+    lv_obj_set_style_radius(back, 17, 0);
+    lv_obj_add_event_cb(back, back_event, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *bl = lv_label_create(back);
+    lv_label_set_text(bl, "Back");
+    lv_obj_set_style_text_font(bl, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(bl, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_center(bl);
+    return scr;
+}
+
+static void show_settings(void)
+{
+    s_exit_armed = true;
+    lv_screen_load(settings_screen());
 }
 
 /* ---------- boot ---------- */
@@ -324,6 +655,8 @@ void app_main(void)
         err = nvs_flash_init();
     }
     ESP_ERROR_CHECK(err);
+
+    settings_load();
 
     ESP_ERROR_CHECK(bsp_i2c_init());
     err = qmi8658_init(bsp_i2c_get_handle());
@@ -345,6 +678,7 @@ void app_main(void)
     esp_lcd_panel_io_handle_t io;
     ESP_ERROR_CHECK(bsp_display_new(&panel_cfg, &s_panel, &io));
     ESP_ERROR_CHECK(esp_lcd_panel_disp_on_off(s_panel, true));
+    bsp_display_brightness_set(s_bright);
 
     const bsp_display_cfg_t touch_cfg = {
         .touch_flags = { .mirror_x = 1, .mirror_y = 1 },
@@ -355,6 +689,7 @@ void app_main(void)
     if (err != ESP_OK) {
         ESP_LOGW(TAG, "speaker init failed (%s): games stay silent", esp_err_to_name(err));
     }
+    tone_set_enabled(s_sound_on);
 
     lv_init();
     lv_tick_set_cb(tick_cb);
