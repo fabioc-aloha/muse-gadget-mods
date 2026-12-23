@@ -53,13 +53,20 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.16: 847,312 bytes, SHA-256
-`1c391069d79c77a36163b32038c851540190e50ddf102eaa051e3c2a474ac312`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.16.bin`
+Release 1.0.0: 847,296 bytes, SHA-256
+`28c9d2f51b053d92c2228412aabe4f448db73d8d101bedea34e08371dee207ce`,
+published as `firmware/muse-gadget-games-175c-1.0.0.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release 1.0.0 (same day): the semver era opens. Identical code
+to .16; the only change is FW_VERSION itself, so the Settings
+page now reads "Games 1.0.0". The .16 feature set is the 1.0.0
+baseline (Fabio's ruling when he promoted the spike to a
+project): feature releases go 1.1.0, 1.2.0, and fix-only
+releases 1.0.1, 1.0.2.
 
 Release .16 (same day): freeze fix. Fabio: "Board froze instead
 of turning screen off." The .13 fix moved game calls out of the

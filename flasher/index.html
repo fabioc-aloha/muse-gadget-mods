@@ -141,9 +141,12 @@ reset. In any game, hold the top button for 1.5 seconds to return
 to the launcher. It needs no token, no pairing, and no Wi-Fi. While
 it is on the board the gadget does not appear in the Muse app and
 has no voice; installing the Arcade edition above brings Muse
-back, in the same one step.</p>
+back, in the same one step. The current release is version
+<strong>1.0.0</strong>, the first under semantic versioning (the
+2026.12.23.16 feature set); the project's roadmap is in the repo's
+<code>docs/ROADMAP.md</code>.</p>
 
-<esp-web-install-button manifest="./manifest-games.json?v=2026.12.23.16"></esp-web-install-button>
+<esp-web-install-button manifest="./manifest-games.json?v=1.0.0"></esp-web-install-button>
 
 <h2>Reset settings to defaults</h2>
 <p>Returns every gadget setting to its default (brightness, sleep,
@@ -206,9 +209,8 @@ document.getElementById('reset-settings').addEventListener('click', async () => 
 });
 </script>
 
-<p><small>Firmware: muse-gadget-voice-watch-175c.bin (Standard) or
-muse-gadget-voice-avatar-watch-clips-175c.bin (Freddy clips edition),
-app image only.
+<p><small>Current releases, app images only: Standard 2026.12.2.10,
+Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.0.0.
 If the gadget was ever fully erased, restore it first with the
 <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
 Muse flasher</a> and re-pair, then come back here.

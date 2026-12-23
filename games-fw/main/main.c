@@ -35,7 +35,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "2026.12.23.16"
+#define FW_VERSION "1.0.0"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
