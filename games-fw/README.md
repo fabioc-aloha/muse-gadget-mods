@@ -48,13 +48,23 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 2026.12.23.7: 721,888 bytes, SHA-256
-`bb91d5bd4a3577b649af69742c951bf4c4c62acba6155921ab71b8b773677fe7`,
-published as `firmware/muse-gadget-games-175c-2026.12.23.7.bin`
+Release 2026.12.23.8: 722,000 bytes, SHA-256
+`16f2e1fd99163b55b68f452c7876c53d9bbeecd7556d908970c843957f98f921`,
+published as `firmware/muse-gadget-games-175c-2026.12.23.8.bin`
 with `flasher/manifest-games.json`. Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release .8 (same day): snow is conserved. Fabio on .7: snow
+falling to the sky "ends up rotating and re-appearing from the
+ground", same sideways. The .7 respawn recycled exiting flakes
+to the opposite edge, a conveyor belt. Now a flake that passes
+the border is parked off-screen and stays out; a release pass
+lets parked snow back in from the up-gravity edge (the sky)
+only while gravity points at the dome again (s_gy > 0.45), two
+flakes per tick, so the snowfall rebuilds over a few seconds
+after the board is righted.
 
 Release .7 (same day): the border rule. Fabio: snow that is not
 falling toward the ground should go past the screen border,

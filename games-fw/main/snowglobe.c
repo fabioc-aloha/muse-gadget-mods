@@ -7,9 +7,11 @@
  * direction in screen coordinates. The only ground is the painted
  * dome, fixed to the screen: snow settles where gravity presses
  * it into that dome, and everywhere else it falls past the screen
- * border and respawns on the up-gravity side (Fabio's rule,
- * 2026-12-23). The tree and the painted snowfield stay glued to
- * the screen; only the loose snow obeys gravity.
+ * border and stays out until the board rights itself, when it
+ * re-enters from the sky. Snow is conserved, never recycled
+ * around the border (Fabio's rules, 2026-12-23). The tree and
+ * the painted snowfield stay glued to the screen; only the loose
+ * snow obeys gravity.
  *
  * The scene rendering is a faithful port of the cartridge's
  * draw(): flat sky, hard-edged shapes, the cartridge palette and
@@ -52,6 +54,7 @@ typedef struct {
     float vd, vp;    /* velocity along gravity, and perpendicular */
     float r, rest, sway;
     int settled;
+    int parked;      /* exited the globe; waits off-screen */
 } Flake;
 
 static lv_obj_t *s_screen;
@@ -265,6 +268,7 @@ static void draw(int32_t now)
     /* Flakes over everything, as the cartridge's rounded squares. */
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
+        if (f->parked) continue;
         int r = (int)(f->r + 0.5f);
         circle_fill((int)f->x, (int)f->y, r, COL_SNOW);
     }
@@ -296,9 +300,9 @@ void arcade_backdrop(lv_obj_t *parent)
 /* The only ground is the painted dome, fixed in screen space
  * (same curve as the cartridge's ground_y). A flake settles only
  * where gravity presses it into that dome. Everywhere else the
- * snow keeps falling past the screen border and respawns on the
- * up-gravity side; nothing settles in mid-air (Fabio's rule,
- * 2026-12-23). */
+ * snow keeps falling past the screen border and parks off-screen
+ * until the board rights itself; nothing settles in mid-air and
+ * nothing wraps around the border (Fabio's rules, 2026-12-23). */
 static float ground_y(float x)
 {
     float t = (x - (float)CX) / (float)CX;
@@ -336,8 +340,28 @@ static void step(float dt, int32_t now)
 {
     float dx = s_gx, dy = s_gy;
     float px = -dy, py = dx;
+    /* Release parked snow only when gravity points at the dome
+     * again: parked flakes re-enter from the up-gravity edge,
+     * which is then the sky. While the board is flipped or
+     * sideways, exited snow stays out. A couple per tick, so the
+     * snowfall rebuilds over a few seconds. */
+    if (s_gy > 0.45f) {
+        int budget = 2;
+        for (int i = 0; i < FLAKES && budget > 0; i++) {
+            Flake *f = &s_flakes[i];
+            if (!f->parked) continue;
+            float nv = frnd(-180.0f, 180.0f);
+            f->x = (float)CX - dx * 252.0f + px * nv;
+            f->y = (float)CY - dy * 252.0f + py * nv;
+            f->vd = frnd(18.0f, 46.0f);
+            f->vp = 0.0f;
+            f->parked = 0;
+            budget--;
+        }
+    }
     for (int i = 0; i < FLAKES; i++) {
         Flake *f = &s_flakes[i];
+        if (f->parked) continue;
         if (f->settled) {
             if (dome_press(f->x) < -0.20f) continue; /* still supported */
             f->settled = 0;              /* ground no longer below: fall */
@@ -363,15 +387,12 @@ static void step(float dt, int32_t now)
             continue;
         }
         /* Not landing: fall past the border (the panel shows a
-         * 233 circle; the buffer runs to 252) and respawn on the
-         * up-gravity side so the snowfall never runs out. */
+         * 233 circle; the buffer runs to 252) and park off-screen.
+         * The flake is out of the globe until the release pass
+         * above lets it back in from the sky. */
         float rr = sqrtf((nx - CX) * (nx - CX) + (ny - CY) * (ny - CY));
         if (rr > 252.0f) {
-            float nv = frnd(-180.0f, 180.0f);
-            f->vd = frnd(18.0f, 46.0f);
-            f->vp = 0.0f;
-            f->x = (float)CX - dx * 252.0f + px * nv;
-            f->y = (float)CY - dy * 252.0f + py * nv;
+            f->parked = 1;
             continue;
         }
         f->x = nx;
@@ -527,6 +548,7 @@ lv_obj_t *snowglobe_screen(void)
         f->rest = frnd(0.0f, 20.0f);
         f->sway = frnd(0.0f, 6.28f);
         f->settled = 0;
+        f->parked = 0;
     }
     return s_screen;
 }
