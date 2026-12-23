@@ -89,6 +89,11 @@ A paged 2x2 tile grid, built from a `GAMES` table in `main.c`:
 
 - Four tiles per page; swipe left or right for more pages;
   page dots appear when there is more than one page.
+- Tiles are 156x124 with 14 px gaps; the 326x262 block is
+  centered on the circle's center and the corners stay inside
+  r ~210 of 233. (At 168x132 the bottom-right corner sat at
+  r ~229 and the Slots tile read as clipped; fixed in 1.0.1
+  and confirmed on the board.)
 - Each tile shows the game's name and a live sublabel read from
   NVS on every visit: GYRE and Genius show their best score,
   Freddy Slots shows its bank, the globe says "shake the snow".

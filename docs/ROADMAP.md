@@ -38,9 +38,10 @@ exists, and `games-fw/README.md` keeps the per-release record.
 - **M1, spike proven (done, 2026-12-23).** Native games at
   native speed, real gravity, working power management,
   launcher and settings, public repo with full docs.
-- **M2, stability and polish (next).** Clear the verification
-  debt, add the battery gauge, make the flasher able to recover
-  an erased board.
+- **M2, stability and polish (in progress).** Clear the
+  verification debt, add the battery gauge, make the flasher
+  able to recover an erased board. (1.0.1 shipped 2026-12-23:
+  launcher tiles centered, confirmed golden on the board.)
 - **M3, Wi-Fi phase 2.** OTA updates and a LAN control page, so
   new games arrive without a cable.
 - **M4, growth.** More games from the queue below; the tile

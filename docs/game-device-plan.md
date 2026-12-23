@@ -17,8 +17,11 @@ followed, and the Wasm ceiling (~9 fps full-screen, 21 Hz motion)
 led Fabio to approve a dedicated native games firmware instead:
 Freddy's Arcade, with the three cartridges ported natively plus
 Freddy Slots, a paged tile launcher, a Settings page, and its own
-power management. Current release 2026.12.23.15. The full record
-is `docs/GAMES-FIRMWARE.md`; the cartridges remain in `games/` and
+power management. Later the same day Fabio promoted it from a
+spike to a development project with semantic versioning; the
+current release is 1.0.1, confirmed on the board ("WE ARE
+GOLDEN"). The full record is `docs/GAMES-FIRMWARE.md`, the plan
+is `docs/ROADMAP.md`; the cartridges remain in `games/` and
 still run on the Arcade edition.
 
 ## The hardware we are designing for
@@ -173,3 +176,11 @@ Sprint (one-button runner).
 - Collection name: Freddy's Arcade, or something else.
 - Which edition carries games: add apps to Standard, or a third
   "Arcade" edition alongside Standard and the clips edition.
+
+## Resolutions (2026-12-23)
+
+- The name is **Freddy's Arcade**, settled by use.
+- Both routes happened: the Arcade edition carries the Wasm
+  cartridges, and the dedicated Games edition carries the
+  native ports. This plan is complete; the project's living
+  plan is `docs/ROADMAP.md`.

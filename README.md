@@ -171,6 +171,10 @@ Pages from processing the site).
 
 ## Roadmap
 
+- **Freddy's Arcade is a development project** (since
+  2026-12-23): milestones, backlog, and working agreements live
+  in `docs/ROADMAP.md`. Current release 1.0.1, confirmed on the
+  board.
 - Confirm the Freddy clips edition's clip playback on the 1.75C
   (under test by the owner now; the Standard edition and the
   pocket watch settings are confirmed on the board).
@@ -181,7 +185,8 @@ Pages from processing the site).
 - `firmware/` built app images
 - `config/` sdkconfig fragments (the actual deltas vs upstream)
 - `docs/` build reports and feature designs, including
-  `docs/GAMES-FIRMWARE.md`, the games firmware reference
+  `docs/GAMES-FIRMWARE.md`, the games firmware reference, and
+  `docs/ROADMAP.md`, the Freddy's Arcade project roadmap
 - `features/` feature modules and their SDK changes
 - `avatar/` the Freddy pixel renderer and its previews
 - `games/` the Wasm game cartridges (GYRE, Genius, Snow Globe)
