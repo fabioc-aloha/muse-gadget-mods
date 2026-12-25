@@ -32,3 +32,7 @@ CONFIG_LV_FONT_MONTSERRAT_20=y
 CONFIG_LV_FONT_MONTSERRAT_28=y
 CONFIG_LV_FONT_MONTSERRAT_48=y
 CONFIG_LV_FONT_DEFAULT_MONTSERRAT_20=y
+
+# 240 MHz: the sanoTTS voice synthesis needs the headroom;
+# at 160 MHz it starved against the render loop (RTF 17 in game).
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_240=y

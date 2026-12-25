@@ -138,7 +138,7 @@ Slots</strong> (a three-reel slot machine). No Wasm
 sandbox, so everything renders at native speed, the motion sensor
 runs at full rate, and the audio is real synthesized sound. A
 Settings page covers sound, screen sleep, brightness, voice
-quality and score reset. In any game, hold the top button for 1.5
+quality, volume and score reset. In any game, hold the top button for 1.5
 seconds to return to the launcher. It needs no token, no pairing,
 and no Wi-Fi. While it is on the board the gadget does not appear
 in the Muse app; installing the Arcade edition above brings Muse
@@ -150,11 +150,14 @@ GYRE, talks you through Genius, and announces wins in Freddy
 Slots, with numbers composed live so scores are spoken, not just
 shown. Settings → Voice switches between <strong>Clear</strong>
 (the 26k voice) and <strong>Small</strong> (the 9k voice famous
-for fitting in a single QR code). The current release is version
-<strong>1.2.0</strong> (semantic versioning); the project's
+for fitting in a single QR code). Release 1.3.0 fixes the voice
+timing on the real board (synthesis moved to its own CPU core,
+clock at 240 MHz) and adds a Settings volume slider. The
+current release is version
+<strong>1.3.0</strong> (semantic versioning); the project's
 roadmap is in the repo's <code>docs/ROADMAP.md</code>.</p>
 
-<esp-web-install-button manifest="./manifest-games.json?v=1.2.0"></esp-web-install-button>
+<esp-web-install-button manifest="./manifest-games.json?v=1.3.0"></esp-web-install-button>
 
 <h2>Reset settings to defaults</h2>
 <p>Returns every gadget setting to its default (brightness, sleep,
@@ -218,7 +221,7 @@ document.getElementById('reset-settings').addEventListener('click', async () => 
 </script>
 
 <p><small>Current releases, app images only: Standard 2026.12.2.10,
-Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.2.0.
+Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.3.0.
 If the gadget was ever fully erased, restore it first with the
 <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
 Muse flasher</a> and re-pair, then come back here.

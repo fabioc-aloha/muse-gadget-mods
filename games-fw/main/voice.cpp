@@ -124,7 +124,10 @@ esp_err_t voice_init(void)
     if (begin_voice(VOICE_QUALITY_CLEAR) != 0) return ESP_FAIL;
     s_q = xQueueCreate(VOICE_QUEUE_DEPTH, sizeof(voice_req_t));
     if (!s_q) return ESP_ERR_NO_MEM;
-    if (xTaskCreate(voice_task, "voice", 16384, NULL, 4, NULL) != pdPASS) {
+    /* Pinned to core 1: the LVGL render loop owns core 0 and starved
+     * synthesis there (RTF 1.43 at boot degraded to 17 in-game on the
+     * first on-board run, 2026-12-25). Core 1 is nearly idle. */
+    if (xTaskCreatePinnedToCore(voice_task, "voice", 16384, NULL, 6, NULL, 1) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     s_ready = 1;

@@ -53,6 +53,21 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.3.0: 945,328 bytes, SHA-256
+`470cf1b6655324c09fec951061f65514707b2925f150f691ab7c1bab3d1db9c6`,
+published as `firmware/muse-gadget-games-175c-1.3.0.bin`.
+
+Release 1.3.0 (2026-12-25): voice performance fix plus a
+Volume control. First on-board run of 1.2.0 showed synthesis
+starved by the render loop: RTF 1.43 at boot degraded to
+17.35 in game (15 ids took 20.9 s), so phrases arrived late
+or dropped and only one was heard. Fixes: the voice task is
+pinned to core 1 at priority 6 (LVGL owns core 0), and the
+CPU clock rises 160 to 240 MHz. Settings gains a Volume
+slider (0 to 100, live, persisted in NVS `launcher/volume`,
+default 80, was a hardcoded 70); it drives the ES8311 codec
+volume for both tones and voice. Built; not yet flashed.
+
 Release 1.2.0: 945,040 bytes, SHA-256
 `d81b21cd8e325f21418b6a3a89fc9a8d50558e4e26c966a6edea9a2a5ccbb37f`,
 published as `firmware/muse-gadget-games-175c-1.2.0.bin`.

@@ -36,7 +36,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.2.0"
+#define FW_VERSION "1.3.0"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -89,6 +89,7 @@ static int32_t s_idle_off_ms = 120000;
 static int s_sound_on = 1;
 static int s_bright = 100;
 static int s_voice_small = 0;   /* 0 = Clear (26k), 1 = Small (9k QR) */
+static int s_volume = 80;
 static lv_obj_t *s_settings_screen;
 
 static int nvs_u32_or(const char *ns, const char *key, int dflt)
@@ -111,6 +112,7 @@ static void settings_save(void)
         nvs_set_u32(h, "sleep_ms", (uint32_t)s_idle_off_ms);
         nvs_set_u32(h, "bright", (uint32_t)s_bright);
         nvs_set_u32(h, "voice_q", (uint32_t)s_voice_small);
+        nvs_set_u32(h, "volume", (uint32_t)s_volume);
         nvs_commit(h);
         nvs_close(h);
     }
@@ -122,6 +124,9 @@ static void settings_load(void)
     s_idle_off_ms = nvs_u32_or("launcher", "sleep_ms", 120000);
     s_bright = nvs_u32_or("launcher", "bright", 100);
     s_voice_small = nvs_u32_or("launcher", "voice_q", 0) ? 1 : 0;
+    s_volume = nvs_u32_or("launcher", "volume", 80);
+    if (s_volume < 0) s_volume = 0;
+    if (s_volume > 100) s_volume = 100;
     if (s_bright < 25) s_bright = 25;
     if (s_bright > 100) s_bright = 100;
 }
@@ -514,6 +519,14 @@ static void voice_label_update(void)
     }
 }
 
+static void volume_event(lv_event_t *e)
+{
+    lv_obj_t *sl = lv_event_get_target_obj(e);
+    s_volume = (int)lv_slider_get_value(sl);
+    tone_set_volume(s_volume);
+    if (lv_event_get_code(e) == LV_EVENT_RELEASED) settings_save();
+}
+
 static void voice_event(lv_event_t *e)
 {
     if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
@@ -630,40 +643,49 @@ static lv_obj_t *settings_screen(void)
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 44);
 
-    settings_label(scr, 108, "Sound");
+    settings_label(scr, 96, "Sound");
     lv_obj_t *sw = lv_switch_create(scr);
-    lv_obj_set_pos(sw, 322, 104);
+    lv_obj_set_pos(sw, 322, 92);
     if (s_sound_on) lv_obj_add_state(sw, LV_STATE_CHECKED);
     lv_obj_add_event_cb(sw, sound_event, LV_EVENT_VALUE_CHANGED, NULL);
 
-    settings_label(scr, 158, "Screen sleep");
-    lv_obj_t *sb = settings_button(scr, 158, &s_set_sleep_label);
+    settings_label(scr, 142, "Screen sleep");
+    lv_obj_t *sb = settings_button(scr, 142, &s_set_sleep_label);
     lv_obj_add_event_cb(sb, sleep_event, LV_EVENT_CLICKED, NULL);
     sleep_label_update();
 
-    settings_label(scr, 208, "Brightness");
+    settings_label(scr, 188, "Brightness");
     lv_obj_t *sl = lv_slider_create(scr);
-    lv_obj_set_pos(sl, 216, 216);
+    lv_obj_set_pos(sl, 216, 196);
     lv_obj_set_size(sl, 186, 12);
     lv_slider_set_range(sl, 25, 100);
     lv_slider_set_value(sl, s_bright, LV_ANIM_OFF);
     lv_obj_add_event_cb(sl, bright_event, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(sl, bright_event, LV_EVENT_RELEASED, NULL);
 
-    settings_label(scr, 258, "Voice");
-    lv_obj_t *vb = settings_button(scr, 258, &s_set_voice_label);
+    settings_label(scr, 234, "Voice");
+    lv_obj_t *vb = settings_button(scr, 234, &s_set_voice_label);
     lv_obj_add_event_cb(vb, voice_event, LV_EVENT_CLICKED, NULL);
     voice_label_update();
 
-    settings_label(scr, 308, "Scores");
-    lv_obj_t *rb = settings_button(scr, 308, &s_set_reset_label);
+    settings_label(scr, 280, "Volume");
+    lv_obj_t *vl = lv_slider_create(scr);
+    lv_obj_set_pos(vl, 216, 288);
+    lv_obj_set_size(vl, 186, 12);
+    lv_slider_set_range(vl, 0, 100);
+    lv_slider_set_value(vl, s_volume, LV_ANIM_OFF);
+    lv_obj_add_event_cb(vl, volume_event, LV_EVENT_VALUE_CHANGED, NULL);
+    lv_obj_add_event_cb(vl, volume_event, LV_EVENT_RELEASED, NULL);
+
+    settings_label(scr, 326, "Scores");
+    lv_obj_t *rb = settings_button(scr, 326, &s_set_reset_label);
     lv_label_set_text(s_set_reset_label, "Reset");
     lv_obj_add_event_cb(rb, reset_event, LV_EVENT_CLICKED, NULL);
 
     lv_obj_t *hint = lv_label_create(scr);
     lv_label_set_text(hint, "In a game, hold the top button to come back.");
     lv_obj_set_width(hint, 360);
-    lv_obj_set_pos(hint, (LCD_W - 360) / 2, 352);
+    lv_obj_set_pos(hint, (LCD_W - 360) / 2, 366);
     lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
@@ -671,7 +693,7 @@ static lv_obj_t *settings_screen(void)
     lv_obj_t *ver = lv_label_create(scr);
     lv_label_set_text(ver, "Games " FW_VERSION);
     lv_obj_set_width(ver, 300);
-    lv_obj_set_pos(ver, (LCD_W - 300) / 2, 378);
+    lv_obj_set_pos(ver, (LCD_W - 300) / 2, 392);
     lv_obj_set_style_text_align(ver, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(ver, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(ver, lv_color_hex(0x8E8CA8), 0);
@@ -742,6 +764,7 @@ void app_main(void)
         ESP_LOGW(TAG, "speaker init failed (%s): games stay silent", esp_err_to_name(err));
     }
     tone_set_enabled(s_sound_on);
+    tone_set_volume(s_volume);
     if (err == ESP_OK) {
         esp_err_t verr = voice_init();
         if (verr != ESP_OK) {

@@ -19,6 +19,20 @@ typedef struct {
 } tone_req_t;
 
 static esp_codec_dev_handle_t s_spk;
+static int s_volume = 80;   /* Settings volume, 0..100 */
+
+void tone_set_volume(int vol)
+{
+    if (vol < 0) vol = 0;
+    if (vol > 100) vol = 100;
+    s_volume = vol;
+    if (s_spk) esp_codec_dev_set_out_vol(s_spk, vol);
+}
+
+int tone_get_volume(void)
+{
+    return s_volume;
+}
 static QueueHandle_t s_q;
 static SemaphoreHandle_t s_write_lock;
 
@@ -67,7 +81,7 @@ esp_err_t tone_init(void)
     };
     esp_err_t err = esp_codec_dev_open(s_spk, &fs);
     if (err != ESP_OK) return err;
-    esp_codec_dev_set_out_vol(s_spk, 70);
+    esp_codec_dev_set_out_vol(s_spk, s_volume);
     s_write_lock = xSemaphoreCreateMutex();
     s_q = xQueueCreate(8, sizeof(tone_req_t));
     if (!s_q || xTaskCreate(tone_task, "tone", 4096, NULL, 5, NULL) != pdPASS) {
