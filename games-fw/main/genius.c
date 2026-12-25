@@ -137,6 +137,7 @@ static void game_over(int32_t now) {
         save_best();
     }
     voice_say("genius", "wrong_pad");
+    voice_say_score(s_len - 1);
     if (new_best) voice_say("genius", "new_best");
     tone(120.0f, 900.0f, 70.0f);
     s_lit = -1;

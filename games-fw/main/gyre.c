@@ -192,6 +192,7 @@ static void game_over(void) {
     int new_best = (s_score > s_best && s_score > 0);
     if (s_score > s_best) { s_best = s_score; save_best(); }
     voice_say("gyre", "game_over");
+    voice_say_score(s_score);
     if (new_best) voice_say("gyre", "new_best");
 }
 

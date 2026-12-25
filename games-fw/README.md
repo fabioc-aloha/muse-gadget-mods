@@ -53,6 +53,23 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.3.1: 945,632 bytes, SHA-256
+`6f9769e4aaa50ffa906bf0728d84fe38e8fa3b8aa84efbcb7f85014936f5d66b`,
+published as `firmware/muse-gadget-games-175c-1.3.1.bin`.
+
+Release 1.3.1 (2026-12-25): event audit plus streaming
+playback. The audit found every phrase hook on the right
+event except one gap: the composed score announcement
+("Your score is ...") was baked but never called. GYRE and
+Genius game over now speak the score (GYRE: points; Genius:
+sequence length), between the game-over line and the
+new-best line; a score of zero stays silent (no zero
+fragment is baked). Playback is now streaming: the synth
+callback flushes 250 ms chunks to the speaker as they are
+generated instead of waiting for the whole phrase, so the
+first sound lands a fraction of a second after the event.
+Built; not yet flashed.
+
 Release 1.3.0: 945,328 bytes, SHA-256
 `470cf1b6655324c09fec951061f65514707b2925f150f691ab7c1bab3d1db9c6`,
 published as `firmware/muse-gadget-games-175c-1.3.0.bin`.

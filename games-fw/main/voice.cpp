@@ -73,6 +73,15 @@ static int begin_voice(int quality)
     return 0;
 }
 
+/* Streaming playback: the old accumulate-then-play design made the
+ * listener wait for the whole phrase to synthesize before hearing
+ * anything. This callback now flushes every STREAM_CHUNK samples
+ * to the speaker while synthesis continues, so the first sound
+ * starts a fraction of a second after the event. The callback
+ * runs in the voice task, so the blocking codec write is safe. */
+#define STREAM_CHUNK 6000 /* 250 ms at 24 kHz */
+static int s_played;
+
 static int pcm_cb(const float *samples, int n, void *ctx)
 {
     (void)ctx;
@@ -81,6 +90,10 @@ static int pcm_cb(const float *samples, int n, void *ctx)
     if (n <= 0) return 1; /* buffer full: stop synthesis */
     memcpy(s_pcm + s_pcm_len, samples, (size_t)n * sizeof(float));
     s_pcm_len += n;
+    while (s_pcm_len - s_played >= STREAM_CHUNK) {
+        tone_pcm_play_24k(s_pcm + s_played, STREAM_CHUNK);
+        s_played += STREAM_CHUNK;
+    }
     return 0;
 }
 
@@ -96,6 +109,7 @@ static void voice_task(void *arg)
         }
         if (!tone_is_enabled()) continue;
         s_pcm_len = 0;
+        s_played = 0;
         int64_t t0 = esp_timer_get_time();
         int rc = s_tts.synthesize(r.ids, r.n_ids, pcm_cb, nullptr);
         int64_t synth_ms = (esp_timer_get_time() - t0) / 1000;
@@ -107,7 +121,7 @@ static void voice_task(void *arg)
         ESP_LOGI(TAG, "phrase: %d ids, synth %lld ms, audio %lld ms, RTF %.2f",
                  r.n_ids, (long long)synth_ms, (long long)audio_ms,
                  audio_ms > 0 ? (double)synth_ms / (double)audio_ms : 0.0);
-        tone_pcm_play_24k(s_pcm, s_pcm_len);
+        if (s_pcm_len > s_played) tone_pcm_play_24k(s_pcm + s_played, s_pcm_len - s_played);
     }
 }
 
@@ -245,6 +259,7 @@ void voice_say_wave(int wave)
 
 void voice_say_score(int score)
 {
+    if (score <= 0) return; /* no "zero" fragment is baked */
     int32_t ids[VOICE_MAX_IDS];
     int n = 0;
     ids[n++] = 1; /* BOS */
