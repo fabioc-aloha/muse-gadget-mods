@@ -36,7 +36,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.1.0"
+#define FW_VERSION "1.2.0"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -88,6 +88,7 @@ static bool s_exit_armed;
 static int32_t s_idle_off_ms = 120000;
 static int s_sound_on = 1;
 static int s_bright = 100;
+static int s_voice_small = 0;   /* 0 = Clear (26k), 1 = Small (9k QR) */
 static lv_obj_t *s_settings_screen;
 
 static int nvs_u32_or(const char *ns, const char *key, int dflt)
@@ -109,6 +110,7 @@ static void settings_save(void)
         nvs_set_u32(h, "sound", (uint32_t)s_sound_on);
         nvs_set_u32(h, "sleep_ms", (uint32_t)s_idle_off_ms);
         nvs_set_u32(h, "bright", (uint32_t)s_bright);
+        nvs_set_u32(h, "voice_q", (uint32_t)s_voice_small);
         nvs_commit(h);
         nvs_close(h);
     }
@@ -119,6 +121,7 @@ static void settings_load(void)
     s_sound_on = nvs_u32_or("launcher", "sound", 1);
     s_idle_off_ms = nvs_u32_or("launcher", "sleep_ms", 120000);
     s_bright = nvs_u32_or("launcher", "bright", 100);
+    s_voice_small = nvs_u32_or("launcher", "voice_q", 0) ? 1 : 0;
     if (s_bright < 25) s_bright = 25;
     if (s_bright > 100) s_bright = 100;
 }
@@ -501,7 +504,27 @@ static void show_slots(void)
 
 static lv_obj_t *s_set_sleep_label;
 static lv_obj_t *s_set_reset_label;
+static lv_obj_t *s_set_voice_label;
 static int32_t s_reset_armed_until;
+
+static void voice_label_update(void)
+{
+    if (s_set_voice_label) {
+        lv_label_set_text(s_set_voice_label, s_voice_small ? "Small" : "Clear");
+    }
+}
+
+static void voice_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    s_voice_small = s_voice_small ? 0 : 1;
+    voice_label_update();
+    settings_save();
+    voice_set_quality(s_voice_small ? VOICE_QUALITY_SMALL : VOICE_QUALITY_CLEAR);
+    /* Audible sample in the newly chosen voice. Queued after the
+     * switch request, so it is spoken by the new voice. */
+    voice_say("arcade", "welcome");
+}
 
 static const int32_t SLEEP_STEPS[] = {30000, 60000, 120000, 300000, 0};
 static const char *SLEEP_LABELS[] = {"30 sec", "1 min", "2 min", "5 min", "Off"};
@@ -607,28 +630,33 @@ static lv_obj_t *settings_screen(void)
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 44);
 
-    settings_label(scr, 116, "Sound");
+    settings_label(scr, 108, "Sound");
     lv_obj_t *sw = lv_switch_create(scr);
-    lv_obj_set_pos(sw, 322, 112);
+    lv_obj_set_pos(sw, 322, 104);
     if (s_sound_on) lv_obj_add_state(sw, LV_STATE_CHECKED);
     lv_obj_add_event_cb(sw, sound_event, LV_EVENT_VALUE_CHANGED, NULL);
 
-    settings_label(scr, 176, "Screen sleep");
-    lv_obj_t *sb = settings_button(scr, 176, &s_set_sleep_label);
+    settings_label(scr, 158, "Screen sleep");
+    lv_obj_t *sb = settings_button(scr, 158, &s_set_sleep_label);
     lv_obj_add_event_cb(sb, sleep_event, LV_EVENT_CLICKED, NULL);
     sleep_label_update();
 
-    settings_label(scr, 236, "Brightness");
+    settings_label(scr, 208, "Brightness");
     lv_obj_t *sl = lv_slider_create(scr);
-    lv_obj_set_pos(sl, 216, 244);
+    lv_obj_set_pos(sl, 216, 216);
     lv_obj_set_size(sl, 186, 12);
     lv_slider_set_range(sl, 25, 100);
     lv_slider_set_value(sl, s_bright, LV_ANIM_OFF);
     lv_obj_add_event_cb(sl, bright_event, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(sl, bright_event, LV_EVENT_RELEASED, NULL);
 
-    settings_label(scr, 296, "Scores");
-    lv_obj_t *rb = settings_button(scr, 296, &s_set_reset_label);
+    settings_label(scr, 258, "Voice");
+    lv_obj_t *vb = settings_button(scr, 258, &s_set_voice_label);
+    lv_obj_add_event_cb(vb, voice_event, LV_EVENT_CLICKED, NULL);
+    voice_label_update();
+
+    settings_label(scr, 308, "Scores");
+    lv_obj_t *rb = settings_button(scr, 308, &s_set_reset_label);
     lv_label_set_text(s_set_reset_label, "Reset");
     lv_obj_add_event_cb(rb, reset_event, LV_EVENT_CLICKED, NULL);
 
@@ -718,6 +746,8 @@ void app_main(void)
         esp_err_t verr = voice_init();
         if (verr != ESP_OK) {
             ESP_LOGW(TAG, "voice init failed (%s): tones only", esp_err_to_name(verr));
+        } else if (s_voice_small) {
+            voice_set_quality(VOICE_QUALITY_SMALL);
         }
     }
 

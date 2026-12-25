@@ -11,6 +11,7 @@
 
 #include "SanoTTSTiny.h"
 #include "en_hfc_26k.h"
+#include "en_qr_9k.h"
 #include "arcade_voice_phrases.h"
 #include "tone.h"
 
@@ -33,6 +34,7 @@ static const char *TAG = "voice";
 typedef struct {
     int32_t ids[VOICE_MAX_IDS];
     int n_ids;
+    int set_quality;          /* >= 0: control request, switch voice */
 } voice_req_t;
 
 static SanoTTSTiny s_tts;
@@ -41,6 +43,35 @@ static QueueHandle_t s_q;
 static float *s_pcm;          /* PSRAM accumulation buffer */
 static int s_pcm_len;
 static int s_ready;
+static int s_quality = VOICE_QUALITY_CLEAR;
+static int s_max_ids = VOICE_MAX_IDS;
+
+static int begin_voice(int quality)
+{
+    const void *blob;
+    size_t bytes;
+    if (quality == VOICE_QUALITY_SMALL) {
+        blob = sanotts_voice_en_qr_9k;
+        bytes = sizeof sanotts_voice_en_qr_9k;
+    } else {
+        blob = sanotts_voice_en_hfc_26k;
+        bytes = sizeof sanotts_voice_en_hfc_26k;
+    }
+    int rc = s_tts.begin(blob, bytes, s_arena, sizeof s_arena);
+    if (rc != 0) {
+        ESP_LOGW(TAG, "tts begin (%s) rc=%d (%s)",
+                 quality == VOICE_QUALITY_SMALL ? "small" : "clear",
+                 rc, SanoTTSTiny::errorString(rc));
+        return rc;
+    }
+    s_quality = quality;
+    s_max_ids = s_tts.maxPhonemes();
+    if (s_max_ids > VOICE_MAX_IDS) s_max_ids = VOICE_MAX_IDS;
+    ESP_LOGI(TAG, "voice quality %s: blob %u B, max %d phonemes",
+             quality == VOICE_QUALITY_SMALL ? "small" : "clear",
+             (unsigned)bytes, s_tts.maxPhonemes());
+    return 0;
+}
 
 static int pcm_cb(const float *samples, int n, void *ctx)
 {
@@ -59,6 +90,10 @@ static void voice_task(void *arg)
     voice_req_t r;
     for (;;) {
         if (xQueueReceive(s_q, &r, portMAX_DELAY) != pdTRUE) continue;
+        if (r.set_quality >= 0) {
+            begin_voice(r.set_quality);
+            continue;
+        }
         if (!tone_is_enabled()) continue;
         s_pcm_len = 0;
         int64_t t0 = esp_timer_get_time();
@@ -86,31 +121,43 @@ esp_err_t voice_init(void)
     }
     if (!s_pcm) return ESP_ERR_NO_MEM;
 
-    int rc = s_tts.begin(sanotts_voice_en_hfc_26k, sizeof sanotts_voice_en_hfc_26k,
-                         s_arena, sizeof s_arena);
-    if (rc != 0) {
-        ESP_LOGW(TAG, "tts begin rc=%d (%s)", rc, SanoTTSTiny::errorString(rc));
-        return ESP_FAIL;
-    }
+    if (begin_voice(VOICE_QUALITY_CLEAR) != 0) return ESP_FAIL;
     s_q = xQueueCreate(VOICE_QUEUE_DEPTH, sizeof(voice_req_t));
     if (!s_q) return ESP_ERR_NO_MEM;
     if (xTaskCreate(voice_task, "voice", 16384, NULL, 4, NULL) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     s_ready = 1;
-    ESP_LOGI(TAG, "voice ready: blob %u B, arena %u B, max %d phonemes",
-             (unsigned)sizeof sanotts_voice_en_hfc_26k, (unsigned)sizeof s_arena,
-             s_tts.maxPhonemes());
+    ESP_LOGI(TAG, "voice ready: arena %u B", (unsigned)sizeof s_arena);
     return ESP_OK;
+}
+
+void voice_set_quality(int quality)
+{
+    if (!s_ready) return;
+    if (quality != VOICE_QUALITY_SMALL) quality = VOICE_QUALITY_CLEAR;
+    voice_req_t r;
+    memset(&r, 0, sizeof r);
+    r.set_quality = quality;
+    /* A short wait is fine here (Settings tap); dropping a switch
+     * would leave the UI lying about which voice is live. */
+    xQueueSend(s_q, &r, pdMS_TO_TICKS(200));
+}
+
+int voice_quality(void)
+{
+    return s_quality;
 }
 
 void voice_say_ids(const int32_t *ids, int n_ids)
 {
     if (!s_ready || !ids || n_ids <= 0) return;
-    if (n_ids > VOICE_MAX_IDS) n_ids = VOICE_MAX_IDS;
+    if (n_ids > s_max_ids) n_ids = s_max_ids;
     voice_req_t r;
+    memset(&r, 0, sizeof r);
     memcpy(r.ids, ids, (size_t)n_ids * sizeof(int32_t));
     r.n_ids = n_ids;
+    r.set_quality = -1;
     xQueueSend(s_q, &r, 0); /* drop when the queue is full: never block a game */
 }
 

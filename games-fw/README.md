@@ -53,6 +53,20 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.2.0: 945,040 bytes, SHA-256
+`d81b21cd8e325f21418b6a3a89fc9a8d50558e4e26c966a6edea9a2a5ccbb37f`,
+published as `firmware/muse-gadget-games-175c-1.2.0.bin`.
+
+Release 1.2.0 (2026-12-25): Settings gains a Voice row,
+Clear / Small. Clear is the 26k voice from 1.1.0; Small is
+the 9k QR voice (18,342 B blob reconstructed from the
+published QR payload, SNQ1 SHA-256 9159ef7b..., same Piper
+phoneme ID space, verified on the host with the baked
+phrases). The choice persists in NVS (`launcher/voice_q`),
+switches between phrases, and plays the welcome line as an
+audible sample in the new voice. +18,912 bytes over 1.1.0.
+Built and host-verified; not yet flashed.
+
 Release 1.1.0: 926,128 bytes, SHA-256
 `1804288814296f8c6621cadc52c63b05de841f70f51f5fe3cd483c892a3412ed`,
 published as `firmware/muse-gadget-games-175c-1.1.0.bin`.

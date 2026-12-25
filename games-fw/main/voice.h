@@ -19,6 +19,15 @@ extern "C" {
 
 esp_err_t voice_init(void);
 
+/* Voice quality (Settings row, persisted by main.c in NVS):
+ * 0 = Clear (en-hfc-26k, 53,254 B blob), 1 = Small (the 9k QR voice,
+ * 18,342 B blob, same phoneme IDs, rougher sound). The switch is
+ * queued to the voice task and takes effect between phrases. */
+#define VOICE_QUALITY_CLEAR 0
+#define VOICE_QUALITY_SMALL 1
+void voice_set_quality(int quality);
+int voice_quality(void);
+
 /* Speak a baked phrase by game/event key, e.g. voice_say("gyre", "damage"). */
 void voice_say(const char *game, const char *event);
 
