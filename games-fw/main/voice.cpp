@@ -20,6 +20,7 @@
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/queue.h"
+#include "freertos/semphr.h"
 #include "freertos/task.h"
 
 #include <string.h>
@@ -40,8 +41,7 @@ typedef struct {
 static SanoTTSTiny s_tts;
 static uint8_t s_arena[48 * 1024] __attribute__((aligned(16)));
 static QueueHandle_t s_q;
-static float *s_pcm;          /* PSRAM accumulation buffer */
-static int s_pcm_len;
+static float *s_pcm;          /* PSRAM ring buffer (player drains it) */
 static int s_ready;
 static int s_quality = VOICE_QUALITY_CLEAR;
 static int s_max_ids = VOICE_MAX_IDS;
@@ -73,28 +73,84 @@ static int begin_voice(int quality)
     return 0;
 }
 
-/* Streaming playback: the old accumulate-then-play design made the
- * listener wait for the whole phrase to synthesize before hearing
- * anything. This callback now flushes every STREAM_CHUNK samples
- * to the speaker while synthesis continues, so the first sound
- * starts a fraction of a second after the event. The callback
- * runs in the voice task, so the blocking codec write is safe. */
-#define STREAM_CHUNK 6000 /* 250 ms at 24 kHz */
-static int s_played;
+/* Producer/consumer playback. 1.3.0 accumulated the whole phrase
+ * before playing (seconds of delay); 1.3.1 flushed fixed chunks
+ * from inside the synthesis callback, sequentially, so the codec
+ * starved during each synthesis gap and the voice broke up. Now
+ * synthesis (this task, producer) fills a PSRAM ring as fast as
+ * it can while a dedicated player task drains it at real-time
+ * rate, starting with the first chunk. The ring holds the whole
+ * 4 s phrase cap, so the producer rarely throttles. */
+#define RING_CAP (VOICE_RATE * VOICE_MAX_SECONDS)
+static portMUX_TYPE s_ring_mux = portMUX_INITIALIZER_UNLOCKED;
+static int s_ring_head;
+static int s_ring_tail;
+static int s_ring_count;
+static int s_phrase_total;
+static volatile int s_stream_end;
+static SemaphoreHandle_t s_idle; /* given while the player is idle */
 
 static int pcm_cb(const float *samples, int n, void *ctx)
 {
     (void)ctx;
-    int cap = VOICE_RATE * VOICE_MAX_SECONDS;
-    if (s_pcm_len + n > cap) n = cap - s_pcm_len;
-    if (n <= 0) return 1; /* buffer full: stop synthesis */
-    memcpy(s_pcm + s_pcm_len, samples, (size_t)n * sizeof(float));
-    s_pcm_len += n;
-    while (s_pcm_len - s_played >= STREAM_CHUNK) {
-        tone_pcm_play_24k(s_pcm + s_played, STREAM_CHUNK);
-        s_played += STREAM_CHUNK;
+    int pos = 0;
+    while (pos < n) {
+        int count;
+        taskENTER_CRITICAL(&s_ring_mux);
+        count = s_ring_count;
+        taskEXIT_CRITICAL(&s_ring_mux);
+        int room = RING_CAP - count;
+        if (room <= 0) {
+            vTaskDelay(pdMS_TO_TICKS(5)); /* ring full: player drains */
+            continue;
+        }
+        int take = n - pos;
+        if (take > room) take = room;
+        taskENTER_CRITICAL(&s_ring_mux);
+        int first = RING_CAP - s_ring_head;
+        if (first > take) first = take;
+        memcpy(s_pcm + s_ring_head, samples + pos, (size_t)first * sizeof(float));
+        if (take > first) memcpy(s_pcm, samples + pos + first, (size_t)(take - first) * sizeof(float));
+        s_ring_head = (s_ring_head + take) % RING_CAP;
+        s_ring_count += take;
+        taskEXIT_CRITICAL(&s_ring_mux);
+        pos += take;
+        s_phrase_total += take;
     }
     return 0;
+}
+
+static void player_task(void *arg)
+{
+    (void)arg;
+    static float buf[2048];
+    for (;;) {
+        int count, end;
+        taskENTER_CRITICAL(&s_ring_mux);
+        count = s_ring_count;
+        end = s_stream_end;
+        taskEXIT_CRITICAL(&s_ring_mux);
+        if (count == 0) {
+            if (end) {
+                taskENTER_CRITICAL(&s_ring_mux);
+                s_stream_end = 0;
+                taskEXIT_CRITICAL(&s_ring_mux);
+                xSemaphoreGive(s_idle);
+            }
+            vTaskDelay(pdMS_TO_TICKS(4));
+            continue;
+        }
+        int take = count > 2048 ? 2048 : count;
+        taskENTER_CRITICAL(&s_ring_mux);
+        int first = RING_CAP - s_ring_tail;
+        if (first > take) first = take;
+        memcpy(buf, s_pcm + s_ring_tail, (size_t)first * sizeof(float));
+        if (take > first) memcpy(buf + first, s_pcm, (size_t)(take - first) * sizeof(float));
+        s_ring_tail = (s_ring_tail + take) % RING_CAP;
+        s_ring_count -= take;
+        taskEXIT_CRITICAL(&s_ring_mux);
+        if (tone_is_enabled()) tone_pcm_play_24k(buf, take);
+    }
 }
 
 static void voice_task(void *arg)
@@ -108,20 +164,28 @@ static void voice_task(void *arg)
             continue;
         }
         if (!tone_is_enabled()) continue;
-        s_pcm_len = 0;
-        s_played = 0;
+        xSemaphoreTake(s_idle, portMAX_DELAY); /* previous phrase drained */
+        taskENTER_CRITICAL(&s_ring_mux);
+        s_ring_head = s_ring_tail = s_ring_count = 0;
+        s_phrase_total = 0;
+        s_stream_end = 0;
+        taskEXIT_CRITICAL(&s_ring_mux);
         int64_t t0 = esp_timer_get_time();
         int rc = s_tts.synthesize(r.ids, r.n_ids, pcm_cb, nullptr);
         int64_t synth_ms = (esp_timer_get_time() - t0) / 1000;
+        taskENTER_CRITICAL(&s_ring_mux);
+        s_stream_end = 1;
+        taskEXIT_CRITICAL(&s_ring_mux);
+        xSemaphoreTake(s_idle, portMAX_DELAY); /* this phrase drained */
+        xSemaphoreGive(s_idle);
         if (rc != 0) {
             ESP_LOGW(TAG, "synthesize rc=%d (%s)", rc, SanoTTSTiny::errorString(rc));
             continue;
         }
-        int64_t audio_ms = (int64_t)s_pcm_len * 1000 / VOICE_RATE;
+        int64_t audio_ms = (int64_t)s_phrase_total * 1000 / VOICE_RATE;
         ESP_LOGI(TAG, "phrase: %d ids, synth %lld ms, audio %lld ms, RTF %.2f",
                  r.n_ids, (long long)synth_ms, (long long)audio_ms,
                  audio_ms > 0 ? (double)synth_ms / (double)audio_ms : 0.0);
-        if (s_pcm_len > s_played) tone_pcm_play_24k(s_pcm + s_played, s_pcm_len - s_played);
     }
 }
 
@@ -138,10 +202,17 @@ esp_err_t voice_init(void)
     if (begin_voice(VOICE_QUALITY_CLEAR) != 0) return ESP_FAIL;
     s_q = xQueueCreate(VOICE_QUEUE_DEPTH, sizeof(voice_req_t));
     if (!s_q) return ESP_ERR_NO_MEM;
-    /* Pinned to core 1: the LVGL render loop owns core 0 and starved
-     * synthesis there (RTF 1.43 at boot degraded to 17 in-game on the
-     * first on-board run, 2026-12-25). Core 1 is nearly idle. */
+    s_idle = xSemaphoreCreateBinary();
+    if (!s_idle) return ESP_ERR_NO_MEM;
+    xSemaphoreGive(s_idle); /* player starts out idle */
+    /* Both voice tasks are pinned to core 1: the LVGL render loop
+     * owns core 0 and starved synthesis there (RTF 1.43 at boot
+     * degraded to 17 in-game on the first on-board run, 2026-12-25).
+     * Core 1 is nearly idle. */
     if (xTaskCreatePinnedToCore(voice_task, "voice", 16384, NULL, 6, NULL, 1) != pdPASS) {
+        return ESP_ERR_NO_MEM;
+    }
+    if (xTaskCreatePinnedToCore(player_task, "voice_play", 8192, NULL, 6, NULL, 1) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     s_ready = 1;

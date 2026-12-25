@@ -53,6 +53,20 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.3.2: 946,176 bytes, SHA-256
+`3f3e9a3907ae2887a977b6aacc5e0e7e0dcd48dc5324e56febb8b19aa90fa197`,
+published as `firmware/muse-gadget-games-175c-1.3.2.bin`.
+
+Release 1.3.2 (2026-12-25): playback breakup fix. The 1.3.1
+in-callback chunk streaming starved the codec between chunks
+(synthesis and playback took turns in one task), and the
+voice glitched on the board. Playback is now a true
+producer/consumer pair: the voice task synthesizes into the
+PSRAM ring at full speed while a dedicated player task
+(core 1, priority 6) drains it to the speaker at real-time
+rate, starting with the first chunk. Low delay, no gaps by
+construction. Built; not yet flashed.
+
 Release 1.3.1: 945,632 bytes, SHA-256
 `6f9769e4aaa50ffa906bf0728d84fe38e8fa3b8aa84efbcb7f85014936f5d66b`,
 published as `firmware/muse-gadget-games-175c-1.3.1.bin`.
