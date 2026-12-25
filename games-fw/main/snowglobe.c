@@ -22,6 +22,7 @@
 #include "qmi8658.h"
 #include "imu_events.h"
 #include "tone.h"
+#include "voice.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "freertos/FreeRTOS.h"
@@ -516,7 +517,21 @@ static void game_tick(lv_timer_t *t)
             /* The first kick of a burst is a full stir (chime,
              * hint); kicks that follow while the shaking lasts
              * just re-spread the flakes, about nine a second. */
-            if (now - s_stir_ms > 700) stir(0.0f, now);
+            if (now - s_stir_ms > 700) {
+                /* Voice: a fresh stir gets "Let it snow."; the third
+                 * stir inside nine seconds is a storm. */
+                static int32_t s_stir_hist[3];
+                static int s_stir_n;
+                s_stir_hist[s_stir_n % 3] = now;
+                s_stir_n++;
+                if (s_stir_n >= 3 && now - s_stir_hist[s_stir_n % 3] < 9000) {
+                    voice_say("snowglobe", "storm");
+                    s_stir_n = 0;
+                } else {
+                    voice_say("snowglobe", "shake");
+                }
+                stir(0.0f, now);
+            }
             else kick_flakes(0.0f);
             s_last_kick_ms = now;
         }

@@ -14,6 +14,7 @@
 #include "gamecv.h"
 #include "games.h"
 #include "tone.h"
+#include "voice.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "nvs.h"
@@ -247,6 +248,7 @@ static void start_spin(int32_t now)
     }
     set_msg("");
     tone_play(660.0f, 60.0f, 40.0f);
+    voice_say("slots", "spin");
 }
 
 static void settle(int32_t now)
@@ -261,6 +263,9 @@ static void settle(int32_t now)
         s_state = ST_WIN;
         s_win_until = now + 1400;
         s_flash_until = now + 900;
+        if (pay >= 100) voice_say("slots", "jackpot");
+        else if (a == b && b == c) voice_say("slots", "three_kind");
+        else voice_say("slots", "pair");
         if (pay >= 100) {
             set_msg("JACKPOT +100");
             tone_play(523.0f, 140.0f, 55.0f);
@@ -292,6 +297,7 @@ static void tap_action(int32_t now)
         save_bank();
         set_msg("Tap to spin");
         tone_play(784.0f, 90.0f, 45.0f);
+        voice_say("slots", "refill");
         return;
     }
     start_spin(now);

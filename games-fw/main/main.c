@@ -15,6 +15,7 @@
 #include "games.h"
 #include "qmi8658.h"
 #include "tone.h"
+#include "voice.h"
 #include "pmu.h"
 #include "driver/gpio.h"
 #include "bsp/esp32_s3_touch_amoled_1_75c.h"
@@ -35,7 +36,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.0.1"
+#define FW_VERSION "1.1.0"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -713,6 +714,12 @@ void app_main(void)
         ESP_LOGW(TAG, "speaker init failed (%s): games stay silent", esp_err_to_name(err));
     }
     tone_set_enabled(s_sound_on);
+    if (err == ESP_OK) {
+        esp_err_t verr = voice_init();
+        if (verr != ESP_OK) {
+            ESP_LOGW(TAG, "voice init failed (%s): tones only", esp_err_to_name(verr));
+        }
+    }
 
     lv_init();
     lv_tick_set_cb(tick_cb);
@@ -747,6 +754,7 @@ void app_main(void)
     genius_set_exit_cb(show_launcher);
     slots_set_exit_cb(show_launcher);
     lv_screen_load(launcher_screen());
+    voice_say("arcade", "welcome");
     s_last_activity_ms = now_ms();
     xTaskCreate(lvgl_task, "lvgl", 8192, NULL, 5, NULL);
     xTaskCreate(power_task, "power", 4096, NULL, 4, NULL);

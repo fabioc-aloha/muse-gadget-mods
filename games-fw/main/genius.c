@@ -18,6 +18,7 @@
 #include "gamecv.h"
 #include "games.h"
 #include "tone.h"
+#include "voice.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "nvs.h"
@@ -125,14 +126,18 @@ static void start_round(int32_t now) {
 static void start_game(int32_t now) {
     s_len = 0;
     s_in_idx = 0;
+    voice_say("genius", "start");
     start_round(now);
 }
 
 static void game_over(int32_t now) {
+    int new_best = (s_len - 1 > s_best && s_len - 1 > 0);
     if (s_len - 1 > s_best) {
         s_best = s_len - 1;
         save_best();
     }
+    voice_say("genius", "wrong_pad");
+    if (new_best) voice_say("genius", "new_best");
     tone(120.0f, 900.0f, 70.0f);
     s_lit = -1;
     s_state = ST_OVER;
@@ -232,6 +237,7 @@ static void frame(int32_t now_ms) {
             if (s_show_idx >= s_len) {
                 s_in_idx = 0;
                 s_state = ST_INPUT;
+                voice_say("genius", "your_turn");
             } else {
                 s_lit = s_seq[s_show_idx];
                 tone(PAD_HZ[s_lit], (float)on_ms, 55.0f);

@@ -19,6 +19,7 @@
 #include "gamecv.h"
 #include "games.h"
 #include "tone.h"
+#include "voice.h"
 #include "esp_log.h"
 #include "esp_heap_caps.h"
 #include "nvs.h"
@@ -146,6 +147,7 @@ static void reset_game(void) {
     s_fire_cool = 0;
     s_flash = 0;
     s_state = ST_PLAY;
+    voice_say("gyre", "start");
 }
 
 static void fire(void) {
@@ -187,7 +189,10 @@ static void game_over(void) {
     tone(392.0f, 120.0f, 55.0f); tone(262.0f, 120.0f, 55.0f); tone(196.0f, 220.0f, 55.0f);
     s_state = ST_OVER;
     s_over_at = now_ms();
+    int new_best = (s_score > s_best && s_score > 0);
     if (s_score > s_best) { s_best = s_score; save_best(); }
+    voice_say("gyre", "game_over");
+    if (new_best) voice_say("gyre", "new_best");
 }
 
 static void update(float dt, int32_t dt_ms) {
@@ -218,6 +223,7 @@ static void update(float dt, int32_t dt_ms) {
             s_flash = 220;
             tone(140.0f, 250.0f, 70.0f);
             if (--s_hull <= 0) { game_over(); return; }
+            if (s_hull == 1) voice_say("gyre", "damage");
         }
     }
     for (int i = 0; i < MAX_BULLETS; i++) {
@@ -239,7 +245,7 @@ static void update(float dt, int32_t dt_ms) {
                 b->alive = 0;
                 s_score += 10;
                 tone(520.0f, 70.0f, 50.0f);
-                if (++s_kills_wave >= 10) { s_kills_wave = 0; s_wave++; tone(660.0f, 70.0f, 50.0f); tone(990.0f, 90.0f, 50.0f); }
+                if (++s_kills_wave >= 10) { s_kills_wave = 0; s_wave++; tone(660.0f, 70.0f, 50.0f); tone(990.0f, 90.0f, 50.0f); voice_say_wave(s_wave); }
                 break;
             }
         }

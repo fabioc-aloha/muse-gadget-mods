@@ -53,13 +53,29 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 1.0.1: 847,296 bytes, SHA-256
-`4fb50af194818276ce7126ad689523300a172ad3ce2427e4fc59c5cfa289733d`,
-published as `firmware/muse-gadget-games-175c-1.0.1.bin`
-with `flasher/manifest-games.json`. Firmware files carry their
+Release 1.1.0: 926,128 bytes, SHA-256
+`1804288814296f8c6621cadc52c63b05de841f70f51f5fe3cd483c892a3412ed`,
+published as `firmware/muse-gadget-games-175c-1.1.0.bin`.
+Firmware files carry their
 version in the filename (Fabio's rule, 2026-12-23, after a stale
 browser cache flashed the previous build): a new version is
 always a new URL, so no cache can serve old bytes.
+
+Release 1.1.0 (2026-12-25): the Arcade talks. On-the-fly
+sanoTTS synthesis (upstream Ampixa tiny runtime, GPL-3.0) with
+the en-hfc-26k voice (53,254 B blob) renders baked phoneme-ID
+phrases on the chip at 24 kHz through the existing ES8311
+speaker path: a launcher welcome, Snow Globe shake phrases,
+GYRE start/damage/wave/game-over calls, Genius prompts, and
+Slots calls, with wave and score numbers composed at runtime
+from word fragments. Fabio's call on the design: a large phrase
+collection generated live beats storing audio in board memory.
+Phrase set and wording evidence live in the spike folder
+(`sanotts-gadget-spike/voice/PHRASES.md` in Fabio's workspace).
++78,832 bytes over 1.0.1. Built and host-verified; NOT yet
+flashed or heard on the board (re-pairing still pending), and
+on-board synthesis speed is the open measurement: the voice
+task logs synth ms versus audio ms per phrase.
 
 Release 1.0.1 (same day): launcher geometry fix. Fabio: the
 tiles were not centered on the screen and the Freddy Slots
