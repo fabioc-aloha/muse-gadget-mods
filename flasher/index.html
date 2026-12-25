@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="description" content="Flash custom ESP32-S3 firmware from your browser (ESP Web Tools, Web Serial) for the Waveshare ESP32-S3 Touch AMOLED 1.75C Muse Gadget: voice-assistant editions with a pocket-watch face, WebAssembly game cartridges, and Freddy's Arcade, a native retro-games firmware with a physics snow globe, the GYRE circular shooter, the Genius (Simon) memory game and the Freddy Slots slot machine.">
+<meta name="description" content="Flash custom ESP32-S3 firmware from your browser (ESP Web Tools, Web Serial) for the Waveshare ESP32-S3 Touch AMOLED 1.75C Muse Gadget: voice-assistant editions with a pocket-watch face, WebAssembly game cartridges, and Freddy's Arcade, a native retro-games firmware with a physics snow globe, the GYRE circular shooter, the Genius (Simon) memory game, the Freddy Slots slot machine, and an on-device neural voice (sanoTTS) that calls the action.">
 <title>Muse Gadget Mods Flasher — ESP32-S3 AMOLED Firmware: Voice Assistant, Pocket Watch, Retro Arcade Games</title>
 <script type="module" src="https://unpkg.com/esp-web-tools@10/dist/web/install-button.js?module"></script>
 <style>
@@ -61,7 +61,8 @@ Serial; no command line, no drivers. The editions:</p>
       the gadget.</li>
   <li><strong>Games edition</strong>: no Muse at all, a dedicated
       retro-arcade firmware (Freddy's Arcade) with four native
-      games and its own settings page.</li>
+      games, an on-device voice that calls the action, and its
+      own settings page.</li>
 </ul>
 
 <p class="warn"><strong>Important:</strong> when the installer asks about
@@ -136,18 +137,24 @@ Simon-style watch-and-repeat memory game) and <strong>Freddy
 Slots</strong> (a three-reel slot machine). No Wasm
 sandbox, so everything renders at native speed, the motion sensor
 runs at full rate, and the audio is real synthesized sound. A
-Settings page covers sound, screen sleep, brightness and score
-reset. In any game, hold the top button for 1.5 seconds to return
-to the launcher. It needs no token, no pairing, and no Wi-Fi. While
-it is on the board the gadget does not appear in the Muse app and
-has no voice; installing the Arcade edition above brings Muse
-back, in the same one step. The current release is version
-<strong>1.0.1</strong> (semantic versioning; the feature set is
-the 2026.12.23.16 one, with the launcher tiles centered for the
-round screen); the project's roadmap is in the repo's
-<code>docs/ROADMAP.md</code>.</p>
+Settings page covers sound, screen sleep, brightness, voice
+quality and score reset. In any game, hold the top button for 1.5
+seconds to return to the launcher. It needs no token, no pairing,
+and no Wi-Fi. While it is on the board the gadget does not appear
+in the Muse app; installing the Arcade edition above brings Muse
+back, in the same one step.</p>
+<p>New in 1.1.0 and 1.2.0: <strong>the games talk</strong>. A tiny
+neural text-to-speech voice (sanoTTS) runs entirely on the chip,
+no network: it greets you at the launcher, calls the waves in
+GYRE, talks you through Genius, and announces wins in Freddy
+Slots, with numbers composed live so scores are spoken, not just
+shown. Settings → Voice switches between <strong>Clear</strong>
+(the 26k voice) and <strong>Small</strong> (the 9k voice famous
+for fitting in a single QR code). The current release is version
+<strong>1.2.0</strong> (semantic versioning); the project's
+roadmap is in the repo's <code>docs/ROADMAP.md</code>.</p>
 
-<esp-web-install-button manifest="./manifest-games.json?v=1.0.1"></esp-web-install-button>
+<esp-web-install-button manifest="./manifest-games.json?v=1.2.0"></esp-web-install-button>
 
 <h2>Reset settings to defaults</h2>
 <p>Returns every gadget setting to its default (brightness, sleep,
@@ -211,7 +218,7 @@ document.getElementById('reset-settings').addEventListener('click', async () => 
 </script>
 
 <p><small>Current releases, app images only: Standard 2026.12.2.10,
-Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.0.1.
+Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.2.0.
 If the gadget was ever fully erased, restore it first with the
 <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
 Muse flasher</a> and re-pair, then come back here.
