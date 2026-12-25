@@ -53,6 +53,20 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.3.3: 946,288 bytes, SHA-256
+`55a8bd0755c19e17bc852365e8dade7ab6e8f1e1825adc94d0f1c7ff34a38255`,
+published as `firmware/muse-gadget-games-175c-1.3.3.bin`.
+
+Release 1.3.3 (2026-12-25): boot-loop fix. 1.3.2 crashed at
+boot: the player task's 8 KB internal-RAM stack, taken before
+app_main allocates the LVGL DMA draw buffers, pushed that
+allocation over the edge (main.c:794, buf1/buf2,
+ESP_ERR_NO_MEM, abort, repeat). Both voice task stacks now
+live in PSRAM via xTaskCreatePinnedToCoreWithCaps
+(CONFIG_SPIRAM_ALLOW_STACK_EXTERNAL_MEMORY was already on),
+returning 24 KB to internal RAM. No behavior change beyond
+that. Built; not yet flashed.
+
 Release 1.3.2: 946,176 bytes, SHA-256
 `3f3e9a3907ae2887a977b6aacc5e0e7e0dcd48dc5324e56febb8b19aa90fa197`,
 published as `firmware/muse-gadget-games-175c-1.3.2.bin`.

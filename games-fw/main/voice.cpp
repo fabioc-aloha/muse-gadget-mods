@@ -19,6 +19,7 @@
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
+#include "freertos/idf_additions.h"
 #include "freertos/queue.h"
 #include "freertos/semphr.h"
 #include "freertos/task.h"
@@ -208,11 +209,18 @@ esp_err_t voice_init(void)
     /* Both voice tasks are pinned to core 1: the LVGL render loop
      * owns core 0 and starved synthesis there (RTF 1.43 at boot
      * degraded to 17 in-game on the first on-board run, 2026-12-25).
-     * Core 1 is nearly idle. */
-    if (xTaskCreatePinnedToCore(voice_task, "voice", 16384, NULL, 6, NULL, 1) != pdPASS) {
+     * Core 1 is nearly idle.
+     * Their stacks live in PSRAM (WithCaps): the player's internal
+     * stack in 1.3.2 tipped the LVGL DMA draw-buffer allocation
+     * (main.c buf1/buf2, ESP_ERR_NO_MEM) into a boot loop. PSRAM
+     * stacks return all 24 KB to internal RAM, more margin than
+     * the last working build had. */
+    if (xTaskCreatePinnedToCoreWithCaps(voice_task, "voice", 16384, NULL, 6, NULL, 1,
+                                        MALLOC_CAP_SPIRAM) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
-    if (xTaskCreatePinnedToCore(player_task, "voice_play", 8192, NULL, 6, NULL, 1) != pdPASS) {
+    if (xTaskCreatePinnedToCoreWithCaps(player_task, "voice_play", 8192, NULL, 6, NULL, 1,
+                                        MALLOC_CAP_SPIRAM) != pdPASS) {
         return ESP_ERR_NO_MEM;
     }
     s_ready = 1;
