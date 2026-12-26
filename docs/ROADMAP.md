@@ -25,7 +25,7 @@ exists, and `games-fw/README.md` keeps the per-release record.
   the manifest and the flasher page bump together.
 - **Release checklist** (in `docs/GAMES-FIRMWARE.md`): bump the
   version everywhere, build, string-check the binary, push,
-  delete the previous binary, verify the Pages download by hash.
+  verify the Pages download by hash.
 - **Games are modules.** One game = one .c/.h pair on the
   shared contract (screen/start/stop, gamecv canvas, LVGL
   labels for text, own NVS namespace), plus one row in the
@@ -41,7 +41,10 @@ exists, and `games-fw/README.md` keeps the per-release record.
 - **M2, stability and polish (in progress).** Clear the
   verification debt, add the battery gauge, make the flasher
   able to recover an erased board. (1.0.1 shipped 2026-12-23:
-  launcher tiles centered, confirmed golden on the board.)
+  launcher tiles centered, confirmed golden on the board. The
+  voice era followed: 1.1.0 to 1.4.2 shipped 2026-12-25/26,
+  an on-device sanoTTS voice with three tiers, a volume
+  control, and two boot-loop fixes.)
 - **M3, Wi-Fi phase 2.** OTA updates and a LAN control page, so
   new games arrive without a cable.
 - **M4, growth.** More games from the queue below; the tile
@@ -52,7 +55,8 @@ exists, and `games-fw/README.md` keeps the per-release record.
 1. **Verification debt.** Fabio's on-device checks still open:
    the .16 sleep/wake retest (30-second sleep, wake by tap and
    buttons, three clean cycles), Genius frame rate, Freddy
-   Slots reel-stop feel.
+   Slots reel-stop feel. On the voice side, Nano synthesis
+   speed in game and the ear check are still open.
 2. **Battery indicator.** The AXP2101 knows the charge level;
    the Muse firmware shows it and we don't yet. Surface it in
    Settings first, then the launcher.
@@ -73,7 +77,8 @@ exists, and `games-fw/README.md` keeps the per-release record.
    finale), Ring Breaker (circular Breakout, paddle on the
    rim), Orbit Dash (one-touch reflex). Fabio picks; Freddy
    builds.
-7. **Sound design pass.** Everything is sine tones today. The
+7. **Sound design pass.** Apart from the voice, every sound
+   is a sine tone today. The
    ES8311 path can play richer synthesized sounds; a small
    shared effects kit (clicks, sweeps, noise bursts) would lift
    every game at once.
@@ -82,8 +87,9 @@ exists, and `games-fw/README.md` keeps the per-release record.
 
 The spike era used date versions (2026.12.23.1 to .16). The
 project era uses semantic versions (Fabio's pick, 2026-12-23):
-the .16 feature set is **1.0.0**, the next feature release is
-1.1.0, and fix-only releases are 1.0.x. New binaries are named
+the .16 feature set is **1.0.0**; feature releases step the
+minor version and fix-only releases step the patch. Current
+release: **1.4.2** (2026-12-26). New binaries are named
 `muse-gadget-games-175c-<semver>.bin` from 1.0.0 on; the
 versioned-filename rule is unchanged.
 

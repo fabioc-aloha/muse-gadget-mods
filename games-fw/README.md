@@ -2,8 +2,9 @@
 
 A standalone ESP-IDF firmware for the Waveshare
 ESP32-S3-Touch-AMOLED-1.75C that hosts games natively: no Muse
-stack, no voice, no pairing, no token. It boots into the Freddy's
-Arcade launcher: a paged 2x2 tile grid with four games (Snow
+stack, no pairing, no token. Since 1.1.0 it has an on-device
+voice (sanoTTS, synthesized on the chip) that calls the action
+in every game. It boots into the Freddy's Arcade launcher: a paged 2x2 tile grid with four games (Snow
 Globe, GYRE, Genius, Freddy Slots) and a Settings page. Fabio
 approved the spike on 2026-12-23 ("Can we use a firmware just to
 host the games and not muse? Simplify the firmware and use all
@@ -36,6 +37,15 @@ notes and the per-release record.
 - `main/tone.c`: ES8311 playback through the BSP codec, queue +
   worker, sine bursts with raised-cosine fades; same clamps as
   the speaker capability (hz 100..8000, ms 1..2000, volume 0..100).
+  Also the 24 kHz PCM path and the codec volume the voice uses.
+- `main/voice.cpp`: the on-device voice (since 1.1.0): sanoTTS
+  synthesis from baked phoneme-ID phrases in three tiers (Nano,
+  Clear, Small), a producer/consumer player task, task stacks
+  and arenas in PSRAM. The upstream runtimes are `snt_tiny.c` /
+  `SanoTTSTiny.cpp` (tiny) and `snt_nano.c` with
+  `snt_kernels_ref.c` (nano); the phrase tables are the
+  generated `arcade_voice_phrases.h` and
+  `arcade_voice_phrases_nano.h`.
 - `partitions.csv`: verbatim copy of the Muse partition table,
   so this firmware is an app-only flash at 0x20000 (ota_0, 4 MB)
   over the existing Muse bootloader, and flashing any Muse
@@ -52,6 +62,22 @@ notes and the per-release record.
 cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
+
+Release 1.4.3: 1,308,144 bytes, SHA-256
+`a1a127f2e6db655e148df7cd81b72cff6998995e27990afcd6c9b411241417f7`,
+published as `firmware/muse-gadget-games-175c-1.4.3.bin`.
+
+Release 1.4.3 (2026-12-26): three Fabio-directed trims. The
+Genius "Your turn." call is removed entirely (call site and
+baked phrase, both tiers; the phrase set is now 17 phrases +
+33 fragments). The Genius round-clear blips (660 + 880 Hz on
+completing a sequence) are removed: the voice and the pad
+tones are enough. Slots spin: the Nano tier now says "Best of
+luck." instead of "Good luck.", which Fabio heard as badly
+pronounced through the speaker; the wording is a nano_text
+variant in phrases.json, the Clear and Small tiers keep
+"Good luck." (C-runtime renders of both wordings transcribe
+clean with Whisper; the pick was Fabio's ear.)
 
 Release 1.4.2: 1,308,176 bytes, SHA-256
 `c11f37f497a377e981c9ed0ebf779001eb652ae9dc8b6f9674734c8adf0bc241`,
@@ -91,7 +117,8 @@ Release 1.4.0: 1,308,528 bytes, SHA-256
 `52200cf4ea2e34d265af39613e35d15a04bc40489f6515c0f36b7ad67e731227`,
 published as `firmware/muse-gadget-games-175c-1.4.0.bin`.
 Preflight record: `PREFLIGHT-1.4.0.md` in this directory.
-Built and verified locally; not yet pushed or flashed.
+Pushed and flashed 2026-12-26; it boot-looped on the board
+(see 1.4.1).
 
 Release 1.4.0 (2026-12-26): a third voice tier, Nano, becomes the
 default. Fabio's verdict on the 26k Clear voice through the gadget
@@ -446,5 +473,5 @@ Wi-Fi, after the spike proves itself on the board:
 - A small LAN control server at the gadget's reserved
   192.168.1.127 (start a game, status), drivable from Freddy's VM.
 - While this firmware is on the board the gadget is not a Muse
-  device: no app presence, no voice. Flashing Arcade back
+  device: no app presence, no Muse voice. Flashing Arcade back
   restores all of that.

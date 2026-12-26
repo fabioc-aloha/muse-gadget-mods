@@ -2,7 +2,7 @@
 
 The complete reference for the dedicated games firmware
 (`games-fw/` in this repo, published as the **Games edition** on
-the flasher page). Current release: **1.0.1** (semantic
+the flasher page). Current release: **1.4.2** (semantic
 versioning since the project era; the spike era used date
 versions, see the history table).
 
@@ -10,9 +10,12 @@ versions, see the history table).
 
 A standalone ESP-IDF firmware for the Waveshare
 ESP32-S3-Touch-AMOLED-1.75C that hosts games natively: no Muse
-stack, no voice, no pairing, no token, no Wi-Fi. It boots into
+stack, no pairing, no token, no Wi-Fi. It boots into
 the **Freddy's Arcade** launcher with four games (Snow Globe,
-GYRE, Genius, Freddy Slots) and a Settings page.
+GYRE, Genius, Freddy Slots) and a Settings page. Since 1.1.0
+the games talk: an on-device sanoTTS voice synthesizes baked
+phoneme-ID phrases on the chip (numbers composed live), with
+three quality tiers in Settings (Nano, Clear, Small).
 
 It exists because the Muse firmware's WebAssembly apps platform
 caps a full-screen game at roughly 9 fps and samples the motion
@@ -24,7 +27,8 @@ tone action.
 Trade-offs, stated plainly:
 
 - While this firmware is on the board, the gadget is **not** a
-  Muse device: no app presence, no voice. Flashing any Muse
+  Muse device: no app presence, no Muse voice assistant.
+  Flashing any Muse
   edition back is the same one step (app image only).
 - There are no cartridges. Games are compiled in, so a new game
   is a new firmware release and one USB flash (under a minute,
@@ -40,7 +44,7 @@ touch, ES8311 speaker codec, AXP2101 PMU, QMI8658 IMU.
 The partition table is a verbatim copy of the Muse one
 (`games-fw/partitions.csv`), so the firmware is an app-only
 flash at `0x20000` (ota_0, 4 MB) over the existing Muse
-bootloader. Current image: 847,280 bytes of the 4 MB slot.
+bootloader. Current image: 1,308,176 bytes of the 4 MB slot.
 
 ## Architecture
 
@@ -56,7 +60,10 @@ All game code lives in `games-fw/main/`:
 | `slots.c` | Freddy Slots |
 | `qmi8658.c` | IMU driver: the Muse register sequence at 125 Hz instead of 21 Hz |
 | `imu_events.c` | Shared gesture detector copied from the SDK boards folder (Apache header intact); kept as a secondary shake path |
-| `tone.c` | ES8311 tone synth: queue + worker task, sine bursts with raised-cosine fades |
+| `tone.c` | ES8311 playback through the BSP codec: tone synth (queue + worker task, sine bursts with raised-cosine fades), the 24 kHz PCM path the voice plays through, codec volume |
+| `voice.cpp` | The on-device voice (1.1.0+): sanoTTS synthesis from baked phoneme-ID phrases, three tiers, producer/consumer player task; stacks and arenas in PSRAM |
+| `snt_tiny.c`, `SanoTTSTiny.cpp` | Upstream sanoTTS tiny runtime: the Clear (26k) and Small (9k) tiers |
+| `snt_nano.c`, `snt_kernels_ref.c`, `snt_port_default.c` | Upstream sanoTTS nano runtime: the Nano tier (1.4.0+) |
 | `pmu.c` | AXP2101 key arming and software power-off |
 
 Display pipeline (two hard-won rules):
@@ -71,7 +78,10 @@ Display pipeline (two hard-won rules):
 
 Task map: an LVGL task (priority 5) runs the UI and every game
 tick; an IMU task inside the globe polls at 125 Hz; a power
-task (priority 4) polls the buttons every 20 ms.
+task (priority 4) polls the buttons every 20 ms; and, since
+1.1.0, a voice task and a player task (both pinned to core 1
+at priority 6, stacks in PSRAM) synthesize and play the voice
+phrases. The CPU runs at 240 MHz since 1.3.0.
 
 **The power task never calls game code, LVGL, or the panel.**
 It only sets flags (`s_primary_pending`, `s_exit_pending`,
@@ -104,18 +114,59 @@ A paged 2x2 tile grid, built from a `GAMES` table in `main.c`:
 ## Settings
 
 Stored in NVS namespace `launcher` (`sound`, `sleep_ms`,
-`bright`), loaded at boot, saved on change:
+`bright`, `voice_q`, `volume`), loaded at boot, saved on
+change:
 
 - **Sound**: master on/off, a gate inside `tone_play`.
 - **Screen sleep**: 30 sec, 1 min, 2 min, 5 min, or Off; drives
   the power task's idle timeout (0 = never sleep).
 - **Brightness**: 25 to 100, through the BSP's
   `bsp_display_brightness_set`, applied live and at boot.
+- **Voice**: cycles Nano -> Clear -> Small, the sanoTTS
+  tiers (see "The voice" below). The switch applies between
+  phrases and plays the welcome line as an audible sample.
+- **Volume**: a slider, 0 to 100 (default 80), driving the
+  ES8311 codec volume for tones and voice alike, live.
 - **Scores**: a two-tap reset that erases the `gyre`, `genius`,
   and `slots` NVS namespaces (bests and the Slots bank).
 
 Leaving Settings: the Back pill, or the same top-button hold as
 the games.
+
+## The voice
+
+Since 1.1.0 the arcade talks, entirely on the chip: sanoTTS
+synthesizes baked phoneme-ID phrases at 24 kHz through the
+PCM path in `tone.c`. There is no text-to-phoneme on the
+board; phrases are baked from text at build time (18 phrases
+plus 33 number fragments per tier), and numbers are composed
+at runtime from the fragments, so waves and scores are
+spoken, not just shown. Coverage: a launcher welcome, Snow
+Globe stir and storm lines, GYRE start / damage / wave /
+game-over calls, Genius prompts, and Slots calls.
+
+Three tiers, cycled by Settings -> Voice (NVS `voice_q`):
+
+- **Nano** (the default since 1.4.0): upstream's
+  en_us_e12nano model, about 295k parameters, on the
+  `snt_nano` runtime, with a 256 KB arena in PSRAM. It is a
+  different speaker from the other two tiers.
+- **Clear**: the en-hfc-26k voice (53,254-byte blob) on the
+  tiny runtime, with a 48 KB static arena.
+- **Small**: the 9k QR voice (18,342-byte blob) on the same
+  tiny runtime and the same phrase IDs.
+
+The `voice_q` values keep their 1.2.0 meaning (0 = Clear,
+1 = Small, 2 = Nano); a missing key defaults to Nano.
+
+Beeps that shared an event with a voice phrase were removed
+in 1.4.2; gameplay sounds stay (GYRE's shots and explosions,
+the Genius pad tones, the Slots reel-stop click).
+
+Known gap: two baked phrases, the launcher's "Pick your
+game." and the globe's "All is calm.", have no call sites
+and are never spoken; wiring them waits on an
+event-placement decision.
 
 ## Buttons and power
 
@@ -155,7 +206,8 @@ Physics is a real globe, not a floor:
   direction reversals of the dynamic acceleration (two
   reversals inside 600 ms past 0.5 g). Turning the globe over
   rotates smoothly and never reverses, so it no longer stirs.
-  Tap or swipe also stirs. Stirring plays a three-note chime.
+  Tap or swipe also stirs. The voice announces a stir; the
+  three-note chime that used to mark it was removed in 1.4.2.
 
 ### GYRE
 
@@ -175,7 +227,8 @@ disc (dark top two fifths with the brand, silver bottom three
 fifths with the toy's switches; the final score replaces the
 switches at game over). Playback speeds up as the sequence
 grows (430 ms down to a 230 ms floor, max 48 steps). A wrong
-pad ends the run with all pads red and a long low buzz. Best
+pad ends the run with all pads flashing red and the voice
+calling it (the long low buzz was removed in 1.4.2). Best
 score in NVS.
 
 ### Freddy Slots
@@ -186,8 +239,9 @@ cherry, weighted 1/3/4/4/5 of 17. A spin costs 1 credit; the
 reels scroll with a cubic ease-out and stop left to right at
 0.9 / 1.3 / 1.7 s, each with a click, landing on an outcome
 drawn at spin start. Three of a kind pays 100 / 50 / 30 / 20 /
-10 by symbol; any pair pays 2; a jackpot plays a four-note
-fanfare and flashes the reels gold. The bank lives in NVS
+10 by symbol; any pair pays 2; a win flashes the reel ring
+gold and the voice calls the result (the jackpot's four-note
+fanfare was removed in 1.4.2). The bank lives in NVS
 (`slots`: credits and best); at zero, one tap refills 100 free.
 Tap or the top button spins.
 
@@ -198,7 +252,7 @@ Tap or the top button spins.
 | `gyre` | `best` (u32) | GYRE best score |
 | `genius` | `best` (u32) | Genius best score |
 | `slots` | `credits`, `best` (u32) | Slots bank and its peak |
-| `launcher` | `sound`, `sleep_ms`, `bright` | Settings |
+| `launcher` | `sound`, `sleep_ms`, `bright`, `voice_q`, `volume` | Settings |
 
 The Muse firmware's `muse` namespace (token, Wi-Fi, pairing)
 is in the same NVS partition and is never touched by this
@@ -225,9 +279,10 @@ Release checklist (the same every time):
    (`firmware/muse-gadget-games-175c-<version>.bin`). A new
    version is always a new URL; a stale browser tab once
    flashed the previous build, and the rule has held since.
-4. Push, delete the previous binary, and verify the Pages
-   download hashes to the built binary (Pages serves a stale
-   hash for the first few tries; loop until it matches).
+4. Push and verify the Pages download hashes to the built
+   binary (Pages serves a stale hash for the first few tries;
+   loop until it matches). Previous binaries stay in
+   `firmware/` under their versioned names.
 
 ## Adding a game
 
@@ -269,6 +324,15 @@ All on 2026-12-23 unless noted.
 | .16 | Freeze fix: screen on/off moved behind flags in the LVGL task |
 | 1.0.0 | Semver era opens: the .16 feature set under its project version, no functional change |
 | 1.0.1 | Launcher tiles shrunk and centered on the circle; Slots tile no longer clipped by the rim |
+| 1.1.0 (2026-12-25) | The arcade talks: on-the-fly sanoTTS synthesis (en-hfc-26k) of baked phoneme-ID phrases, numbers composed live |
+| 1.2.0 (2026-12-25) | Settings Voice toggle: Clear (26k) / Small (9k QR voice) |
+| 1.3.0 (2026-12-25) | Voice task pinned to core 1 at priority 6, CPU at 240 MHz; Settings Volume slider |
+| 1.3.1 (2026-12-25) | Streaming playback; spoken score wired at game over (GYRE, Genius) |
+| 1.3.2 (2026-12-25) | Producer/consumer player task; boot-looped (the player stack ate the LVGL buffer RAM) |
+| 1.3.3 (2026-12-25) | Voice and player task stacks moved to PSRAM; boot fixed |
+| 1.4.0 (2026-12-26) | Third voice tier, Nano (en_us_e12nano, about 295k params, a different speaker), becomes the default |
+| 1.4.1 (2026-12-26) | Boot-loop fix: the nano runtime's scratch statics (about 80 KB) moved to PSRAM |
+| 1.4.2 (2026-12-26) | Beeps removed wherever a voice phrase fires on the same event; gameplay sounds kept |
 
 ## Known limits and open items
 

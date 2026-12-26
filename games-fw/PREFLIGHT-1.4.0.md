@@ -3,7 +3,9 @@
 Build: `firmware/muse-gadget-games-175c-1.4.0.bin`, 1,308,528 bytes,
 SHA-256 `52200cf4ea2e34d265af39613e35d15a04bc40489f6515c0f36b7ad67e731227`.
 Built 2026-12-26 with ESP-IDF v6 (`idf.py build`, exit 0). App
-partition 69% free (0x13f770 of 0x400000). Not pushed, not flashed.
+partition 69% free (0x13f770 of 0x400000). Not pushed, not
+flashed at writing time; it was pushed and flashed later the
+same day (see the addendum at the end).
 
 ## Passed (on disk)
 
@@ -80,3 +82,18 @@ partition 69% free (0x13f770 of 0x400000). Not pushed, not flashed.
 - Confirm a saved Clear or Small choice survives the update:
   set Voice to Clear on 1.3.3, flash 1.4.0 without erase, check
   Settings still shows Clear and the boot applies it.
+
+## Addendum (2026-12-26, after the flash)
+
+Fabio flashed 1.4.0 and it boot-looped at the LVGL
+draw-buffer allocation (ESP_ERR_NO_MEM, the 1.3.2 trap
+point). The memory-budget check above audited allocations
+and missed static BSS growth: the nano runtime's scratch
+statics (about 80 KB in snt_nano.c) landed in internal BSS
+and shrank the boot heap block from 179 KiB to 99 KiB, so
+the two DMA draw buffers no longer fit. Fixed in 1.4.1:
+all 18 scratch arrays carry EXT_RAM_BSS_ATTR and live in
+PSRAM, verified in the ELF. The preflight check is now an
+ELF internal-RAM BSS comparison against the last working
+build. The device checks above carried over to 1.4.1 and
+1.4.2.

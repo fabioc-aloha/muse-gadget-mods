@@ -24,6 +24,15 @@ GOLDEN"). The full record is `docs/GAMES-FIRMWARE.md`, the plan
 is `docs/ROADMAP.md`; the cartridges remain in `games/` and
 still run on the Arcade edition.
 
+Progress 2026-12-26: the Games firmware gained an on-device
+voice (1.1.0, sanoTTS synthesized on the chip from baked
+phoneme-ID phrases), a Settings voice-quality choice (1.2.0)
+and volume slider (1.3.0), a third Nano tier as the default
+(1.4.0), two boot-loop fixes (1.4.1, 1.4.2), and a pass that
+removed the beeps wherever the voice speaks (1.4.2). Current
+Games release: 1.4.2; the living record is
+`games-fw/README.md`.
+
 ## The hardware we are designing for
 
 - Waveshare ESP32-S3-Touch-AMOLED-1.75C: 466×466 round AMOLED,
