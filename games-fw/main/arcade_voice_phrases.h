@@ -25,8 +25,6 @@ static const int32_t vp_gyre_game_over[12] = { 1, 66, 120, 164, 25, 3, 120, 165,
 static const int32_t vp_gyre_new_best[20] = { 1, 26, 120, 33, 122, 3, 15, 120, 61, 31, 32, 3, 31, 23, 120, 54, 122, 88, 10, 2 };
 /* genius/start: "Watch closely." */
 static const int32_t vp_genius_start[17] = { 1, 35, 120, 51, 122, 32, 96, 3, 23, 24, 120, 165, 31, 24, 21, 10, 2 };
-/* genius/your_turn: "Your turn." */
-static const int32_t vp_genius_your_turn[12] = { 1, 22, 100, 88, 3, 32, 120, 62, 122, 26, 10, 2 };
 /* genius/wrong_pad: "Oops. Wrong pad." */
 static const int32_t vp_genius_wrong_pad[20] = { 1, 120, 33, 122, 28, 31, 10, 2, 1, 88, 120, 54, 44, 3, 28, 120, 39, 17, 10, 2 };
 /* genius/new_best: "New best." */
@@ -54,7 +52,6 @@ static const arcade_phrase ARCADE_PHRASES[] = {
   { "gyre", "game_over", "Game over.", vp_gyre_game_over, 12 },
   { "gyre", "new_best", "New best score.", vp_gyre_new_best, 20 },
   { "genius", "start", "Watch closely.", vp_genius_start, 17 },
-  { "genius", "your_turn", "Your turn.", vp_genius_your_turn, 12 },
   { "genius", "wrong_pad", "Oops. Wrong pad.", vp_genius_wrong_pad, 20 },
   { "genius", "new_best", "New best.", vp_genius_new_best, 13 },
   { "slots", "spin", "Good luck.", vp_slots_spin, 12 },
@@ -63,7 +60,7 @@ static const arcade_phrase ARCADE_PHRASES[] = {
   { "slots", "jackpot", "Jackpot.", vp_slots_jackpot, 12 },
   { "slots", "refill", "Out of credits. Free refill.", vp_slots_refill, 32 },
 };
-#define ARCADE_PHRASE_COUNT 18
+#define ARCADE_PHRASE_COUNT 17
 
 /* fragment wave: "Wave" (no BOS/EOS) */
 static const int32_t vf_wave[5] = { 35, 120, 164, 34, 10 };
@@ -170,4 +167,4 @@ static const arcade_fragment ARCADE_FRAGMENTS[] = {
 };
 #define ARCADE_FRAGMENT_COUNT 33
 
-/* Total baked IDs: 568 (about 568 bytes as uint8, 1136 as int16). */
+/* Total baked IDs: 556 (about 556 bytes as uint8, 1112 as int16). */

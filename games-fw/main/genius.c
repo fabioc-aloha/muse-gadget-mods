@@ -237,7 +237,7 @@ static void frame(int32_t now_ms) {
             if (s_show_idx >= s_len) {
                 s_in_idx = 0;
                 s_state = ST_INPUT;
-                voice_say("genius", "your_turn");
+                /* No "your turn" call since 1.4.3 (Fabio asked for it out). */
             } else {
                 s_lit = s_seq[s_show_idx];
                 tone(PAD_HZ[s_lit], (float)on_ms, 55.0f);
@@ -295,8 +295,7 @@ static void canvas_event(lv_event_t *e)
             tone(PAD_HZ[pad], 200.0f, 55.0f);
             s_in_idx++;
             if (s_in_idx >= s_len) {
-                tone(660.0f, 90.0f, 50.0f);
-                tone(880.0f, 120.0f, 50.0f);
+                /* No round-clear blips since 1.4.3: voice + pad tones are enough (Fabio). */
                 s_state = ST_CLEAR;
                 s_state_t0 = now;
             }
