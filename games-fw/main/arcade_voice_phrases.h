@@ -29,8 +29,10 @@ static const int32_t vp_genius_start[17] = { 1, 35, 120, 51, 122, 32, 96, 3, 23,
 static const int32_t vp_genius_wrong_pad[20] = { 1, 120, 33, 122, 28, 31, 10, 2, 1, 88, 120, 54, 44, 3, 28, 120, 39, 17, 10, 2 };
 /* genius/new_best: "New best." */
 static const int32_t vp_genius_new_best[13] = { 1, 26, 120, 33, 122, 3, 15, 120, 61, 31, 32, 10, 2 };
-/* slots/spin: "Best of luck." */
-static const int32_t vp_slots_spin[16] = { 1, 15, 120, 61, 31, 32, 3, 102, 34, 3, 24, 120, 102, 23, 10, 2 };
+/* slots/enter: "Best of luck." */
+static const int32_t vp_slots_enter[16] = { 1, 15, 120, 61, 31, 32, 3, 102, 34, 3, 24, 120, 102, 23, 10, 2 };
+/* slots/spin: "Spinning." */
+static const int32_t vp_slots_spin[10] = { 1, 31, 28, 120, 74, 26, 74, 44, 10, 2 };
 /* slots/pair: "A pair pays two." */
 static const int32_t vp_slots_pair[19] = { 1, 50, 3, 28, 120, 61, 88, 3, 28, 120, 164, 38, 3, 32, 120, 33, 122, 10, 2 };
 /* slots/three_kind: "All three match." */
@@ -54,13 +56,14 @@ static const arcade_phrase ARCADE_PHRASES[] = {
   { "genius", "start", "Watch closely.", vp_genius_start, 17 },
   { "genius", "wrong_pad", "Oops. Wrong pad.", vp_genius_wrong_pad, 20 },
   { "genius", "new_best", "New best.", vp_genius_new_best, 13 },
-  { "slots", "spin", "Best of luck.", vp_slots_spin, 16 },
+  { "slots", "enter", "Best of luck.", vp_slots_enter, 16 },
+  { "slots", "spin", "Spinning.", vp_slots_spin, 10 },
   { "slots", "pair", "A pair pays two.", vp_slots_pair, 19 },
   { "slots", "three_kind", "All three match.", vp_slots_three_kind, 19 },
   { "slots", "jackpot", "Jackpot.", vp_slots_jackpot, 12 },
   { "slots", "refill", "Out of credits. Free refill.", vp_slots_refill, 32 },
 };
-#define ARCADE_PHRASE_COUNT 17
+#define ARCADE_PHRASE_COUNT 18
 
 /* fragment wave: "Wave" (no BOS/EOS) */
 static const int32_t vf_wave[5] = { 35, 120, 164, 34, 10 };
@@ -167,4 +170,4 @@ static const arcade_fragment ARCADE_FRAGMENTS[] = {
 };
 #define ARCADE_FRAGMENT_COUNT 33
 
-/* Total baked IDs: 560 (about 560 bytes as uint8, 1120 as int16). */
+/* Total baked IDs: 570 (about 570 bytes as uint8, 1140 as int16). */

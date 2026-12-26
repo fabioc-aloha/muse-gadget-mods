@@ -31,8 +31,10 @@ static const int32_t vn_genius_start[15] = { 1, 34, 54, 40, 53, 3, 25, 26, 54, 1
 static const int32_t vn_genius_wrong_pad[18] = { 1, 54, 32, 29, 30, 9, 3, 47, 54, 41, 38, 3, 29, 54, 36, 20, 9, 2 };
 /* genius/new_best: "New best score." */
 static const int32_t vn_genius_new_best[18] = { 1, 28, 54, 32, 3, 19, 54, 43, 30, 31, 3, 30, 25, 54, 41, 47, 9, 2 };
-/* slots/spin: "Best of luck." */
-static const int32_t vn_slots_spin[16] = { 1, 19, 54, 43, 30, 31, 3, 50, 33, 3, 26, 54, 50, 25, 9, 2 };
+/* slots/enter: "Best of luck." */
+static const int32_t vn_slots_enter[16] = { 1, 19, 54, 43, 30, 31, 3, 50, 33, 3, 26, 54, 50, 25, 9, 2 };
+/* slots/spin: "Spinning." */
+static const int32_t vn_slots_spin[10] = { 1, 30, 29, 54, 46, 28, 46, 38, 9, 2 };
 /* slots/pair: "A pair pays two." */
 static const int32_t vn_slots_pair[18] = { 1, 42, 3, 29, 54, 43, 47, 3, 29, 54, 13, 35, 3, 31, 54, 32, 9, 2 };
 /* slots/three_kind: "All three match." */
@@ -55,13 +57,14 @@ static const arcade_phrase ARCADE_PHRASES_NANO[] = {
   { "genius", "start", "Watch closely.", vn_genius_start, 15 },
   { "genius", "wrong_pad", "Oops. Wrong pad.", vn_genius_wrong_pad, 18 },
   { "genius", "new_best", "New best score.", vn_genius_new_best, 18 },
-  { "slots", "spin", "Best of luck.", vn_slots_spin, 16 },
+  { "slots", "enter", "Best of luck.", vn_slots_enter, 16 },
+  { "slots", "spin", "Spinning.", vn_slots_spin, 10 },
   { "slots", "pair", "A pair pays two.", vn_slots_pair, 18 },
   { "slots", "three_kind", "All three match.", vn_slots_three_kind, 16 },
   { "slots", "jackpot", "Jackpot.", vn_slots_jackpot, 10 },
   { "slots", "refill", "Out of credits. Free refill.", vn_slots_refill, 30 },
 };
-#define ARCADE_PHRASE_NANO_COUNT 17
+#define ARCADE_PHRASE_NANO_COUNT 18
 
 /* fragment wave: "Wave" (no BOS/EOS) */
 static const int32_t vnf_wave[4] = { 34, 54, 13, 33 };
@@ -167,4 +170,4 @@ static const arcade_fragment ARCADE_FRAGMENTS_NANO[] = {
 };
 #define ARCADE_FRAGMENT_NANO_COUNT 33
 
-/* Total baked nano IDs: 503. */
+/* Total baked nano IDs: 513. */

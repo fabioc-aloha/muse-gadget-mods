@@ -63,6 +63,16 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.4.5: 1,308,224 bytes, SHA-256
+`975bfba0318a07c5ad65f23be7f68e4804e0c50a268ffd1b58e7115d17bb24c6`,
+published as `firmware/muse-gadget-games-175c-1.4.5.bin`.
+
+Release 1.4.5 (2026-12-26): Slots phrase split, at Fabio's
+word. "Best of luck." moves to a new slots/enter phrase fired
+once in slots_start; the spin phrase now says "Spinning." on
+every spin. Phrase set back to 18 phrases + 33 fragments;
+both tiers rebaked and Whisper-verified.
+
 Release 1.4.4: 1,308,080 bytes, SHA-256
 `d76ed7c2116dd901e89030442b46fc7378c53b262fe6278fb58252a2ad97ebcc`,
 published as `firmware/muse-gadget-games-175c-1.4.4.bin`.

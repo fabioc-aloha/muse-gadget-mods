@@ -400,6 +400,9 @@ void slots_start(void)
     set_msg(s_credits > 0 ? "Tap to spin" : "Broke! Tap: Freddy refills");
 
     s_active = 1;
+    /* 1.4.5: "Best of luck." greets the game once, here at entry;
+     * every spin says "Spinning." (Fabio's split). */
+    voice_say("slots", "enter");
     games_set_primary_cb(primary_cb);
     if (!s_timer) {
         s_timer = lv_timer_create(game_tick, 33, NULL);
