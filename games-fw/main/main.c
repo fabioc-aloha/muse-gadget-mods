@@ -36,7 +36,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.3.3"
+#define FW_VERSION "1.4.0"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -88,7 +88,7 @@ static bool s_exit_armed;
 static int32_t s_idle_off_ms = 120000;
 static int s_sound_on = 1;
 static int s_bright = 100;
-static int s_voice_small = 0;   /* 0 = Clear (26k), 1 = Small (9k QR) */
+static int s_voice_q = VOICE_QUALITY_NANO;   /* VOICE_QUALITY_*: Nano default */
 static int s_volume = 80;
 static lv_obj_t *s_settings_screen;
 
@@ -111,7 +111,7 @@ static void settings_save(void)
         nvs_set_u32(h, "sound", (uint32_t)s_sound_on);
         nvs_set_u32(h, "sleep_ms", (uint32_t)s_idle_off_ms);
         nvs_set_u32(h, "bright", (uint32_t)s_bright);
-        nvs_set_u32(h, "voice_q", (uint32_t)s_voice_small);
+        nvs_set_u32(h, "voice_q", (uint32_t)s_voice_q);
         nvs_set_u32(h, "volume", (uint32_t)s_volume);
         nvs_commit(h);
         nvs_close(h);
@@ -123,7 +123,22 @@ static void settings_load(void)
     s_sound_on = nvs_u32_or("launcher", "sound", 1);
     s_idle_off_ms = nvs_u32_or("launcher", "sleep_ms", 120000);
     s_bright = nvs_u32_or("launcher", "bright", 100);
-    s_voice_small = nvs_u32_or("launcher", "voice_q", 0) ? 1 : 0;
+    /* voice_q encoding is the VOICE_QUALITY_* value itself. Saves
+     * from 1.2.0-1.3.x hold 0 (Clear) or 1 (Small) and keep their
+     * meaning; 2 is Nano. A missing key means no choice was ever
+     * saved, so the fresh-install default (Nano) applies instead of
+     * the stored-value default. */
+    s_voice_q = VOICE_QUALITY_NANO;
+    {
+        nvs_handle_t h;
+        if (nvs_open("launcher", NVS_READONLY, &h) == ESP_OK) {
+            uint32_t u;
+            if (nvs_get_u32(h, "voice_q", &u) == ESP_OK) {
+                s_voice_q = (u <= 2) ? (int)u : VOICE_QUALITY_CLEAR;
+            }
+            nvs_close(h);
+        }
+    }
     s_volume = nvs_u32_or("launcher", "volume", 80);
     if (s_volume < 0) s_volume = 0;
     if (s_volume > 100) s_volume = 100;
@@ -515,7 +530,9 @@ static int32_t s_reset_armed_until;
 static void voice_label_update(void)
 {
     if (s_set_voice_label) {
-        lv_label_set_text(s_set_voice_label, s_voice_small ? "Small" : "Clear");
+        lv_label_set_text(s_set_voice_label,
+                          s_voice_q == VOICE_QUALITY_NANO ? "Nano" :
+                          s_voice_q == VOICE_QUALITY_SMALL ? "Small" : "Clear");
     }
 }
 
@@ -530,10 +547,13 @@ static void volume_event(lv_event_t *e)
 static void voice_event(lv_event_t *e)
 {
     if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
-    s_voice_small = s_voice_small ? 0 : 1;
+    /* Cycle Nano -> Clear -> Small -> Nano (values 2 -> 0 -> 1). */
+    s_voice_q = (s_voice_q == VOICE_QUALITY_NANO) ? VOICE_QUALITY_CLEAR :
+                (s_voice_q == VOICE_QUALITY_CLEAR) ? VOICE_QUALITY_SMALL :
+                VOICE_QUALITY_NANO;
     voice_label_update();
     settings_save();
-    voice_set_quality(s_voice_small ? VOICE_QUALITY_SMALL : VOICE_QUALITY_CLEAR);
+    voice_set_quality(s_voice_q);
     /* Audible sample in the newly chosen voice. Queued after the
      * switch request, so it is spoken by the new voice. */
     voice_say("arcade", "welcome");
@@ -769,8 +789,10 @@ void app_main(void)
         esp_err_t verr = voice_init();
         if (verr != ESP_OK) {
             ESP_LOGW(TAG, "voice init failed (%s): tones only", esp_err_to_name(verr));
-        } else if (s_voice_small) {
-            voice_set_quality(VOICE_QUALITY_SMALL);
+        } else {
+            /* Apply the saved choice (voice_init defaults to Nano;
+             * voice_set_quality no-ops when it already matches). */
+            voice_set_quality(s_voice_q);
         }
     }
 

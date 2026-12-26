@@ -53,6 +53,40 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.4.0: 1,308,528 bytes, SHA-256
+`52200cf4ea2e34d265af39613e35d15a04bc40489f6515c0f36b7ad67e731227`,
+published as `firmware/muse-gadget-games-175c-1.4.0.bin`.
+Preflight record: `PREFLIGHT-1.4.0.md` in this directory.
+Built and verified locally; not yet pushed or flashed.
+
+Release 1.4.0 (2026-12-26): a third voice tier, Nano, becomes the
+default. Fabio's verdict on the 26k Clear voice through the gadget
+speaker was "I cannot understand" (2026-12-25), so the Nano tier
+runs upstream's E12-nano runtime (snt_nano.c) with the
+en_us_e12nano model (294,642 params: front_q8 175,456 B + decoder
+164,224 B, byte-identical to upstream's golden fixtures). It is
+NOT en-hfc-nano: that package ships a DSP decoder instead of the
+model_q8.bin the C runtime consumes, and upstream ships no C
+runtime for it; e12nano is the model the C runtime and ESP32-S3
+port are gated against (host gate: 8/8 golden rows, min corr
+0.984 vs the 0.98 threshold). Settings → Voice now cycles Nano →
+Clear → Small. Saved choices keep their meaning (NVS voice_q
+0 = Clear, 1 = Small from 1.2.0-1.3.x; 2 = Nano; a missing key
+means fresh install and defaults to Nano). Phrases were re-baked
+in the nano 62-symbol ID space (voice/bake_nano.py, same
+phrases.json) and Whisper-verified; three phrases carry nano
+wording variants (Snow Globe shake "Snow is falling.", Genius
+turn "Your turn now.", Genius best "New best score."). Phrase
+resolution moved into the voice task against the active tier, so
+a queued quality switch can never feed one tier's IDs to the
+other runtime. The nano arena is 256 KB in PSRAM (host peak for
+our longest phrase: 92,464 B); task stacks stay in PSRAM and
+internal DMA RAM is untouched from 1.3.3. Known pre-existing
+gap, unchanged from 1.1.0: the baked phrases arcade/pick_game
+and snowglobe/settled have no call sites and are never spoken.
+On-board RTF and the ear check are still open: they need a
+flash and Fabio's ears.
+
 Release 1.3.3: 946,288 bytes, SHA-256
 `55a8bd0755c19e17bc852365e8dade7ab6e8f1e1825adc94d0f1c7ff34a38255`,
 published as `firmware/muse-gadget-games-175c-1.3.3.bin`.
