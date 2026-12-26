@@ -67,7 +67,11 @@ Release 1.5.1: 1,325,840 bytes, SHA-256
 `829d5fcd684fe9ee80aa9cf44f77902d123933ed75f6760aaadb507ee925447e`,
 published as `firmware/muse-gadget-games-175c-1.5.1.bin`.
 
-Release 1.5.1 (2026-12-26): the set-time screen's time was
+Release 1.5.1 (2026-12-26): **the GOLDEN release.** Fabio
+flashed 1.5.1 on 2026-12-26 and declared it golden: the
+voice ear check and the pocket watch are confirmed on the
+board by him, and this is the version the project rests on.
+The fix in it: the set-time screen's time was
 not legible (Fabio's flash report). Two causes: show_timeset
 updated the labels before the screen was built, so they were
 blank on first open; and the time was montserrat 28. The

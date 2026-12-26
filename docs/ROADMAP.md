@@ -44,7 +44,11 @@ exists, and `games-fw/README.md` keeps the per-release record.
   launcher tiles centered, confirmed golden on the board. The
   voice era followed: 1.1.0 to 1.4.2 shipped 2026-12-25/26,
   an on-device sanoTTS voice with three tiers, a volume
-  control, and two boot-loop fixes.)
+  control, and two boot-loop fixes. The ear-driven fixes ran
+  through 1.4.5, the pocket watch screen saver landed in
+  1.5.0, and Fabio declared **1.5.1 the golden release** on
+  2026-12-26 after flashing it: the voice and the watch are
+  confirmed on his board.)
 - **M3, Wi-Fi phase 2.** OTA updates and a LAN control page, so
   new games arrive without a cable.
 - **M4, growth.** More games from the queue below; the tile
@@ -52,11 +56,15 @@ exists, and `games-fw/README.md` keeps the per-release record.
 
 ## Backlog, in order
 
-1. **Verification debt.** Fabio's on-device checks still open:
-   the .16 sleep/wake retest (30-second sleep, wake by tap and
+1. **Verification debt.** The voice ear check is closed:
+   Fabio's flash-and-iterate cycle through the 1.4.x releases
+   settled the phrasing and timing, and his golden
+   declaration on 1.5.1 (2026-12-26) confirms the voice and
+   the pocket watch on the board. Still open: the .16
+   sleep/wake retest (30-second sleep, wake by tap and
    buttons, three clean cycles), Genius frame rate, Freddy
-   Slots reel-stop feel. On the voice side, Nano synthesis
-   speed in game and the ear check are still open.
+   Slots reel-stop feel, and the Nano synthesis speed
+   measurement in game.
 2. **Battery indicator.** The AXP2101 knows the charge level;
    the Muse firmware shows it and we don't yet. Surface it in
    Settings first, then the launcher.
@@ -89,7 +97,8 @@ The spike era used date versions (2026.12.23.1 to .16). The
 project era uses semantic versions (Fabio's pick, 2026-12-23):
 the .16 feature set is **1.0.0**; feature releases step the
 minor version and fix-only releases step the patch. Current
-release: **1.4.2** (2026-12-26). New binaries are named
+release: **1.5.1** (2026-12-26), declared golden by Fabio.
+New binaries are named
 `muse-gadget-games-175c-<semver>.bin` from 1.0.0 on; the
 versioned-filename rule is unchanged.
 
