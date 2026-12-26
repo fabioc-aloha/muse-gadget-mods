@@ -247,7 +247,6 @@ static void start_spin(int32_t now)
         s_stopped[i] = 0;
     }
     set_msg("");
-    tone_play(660.0f, 60.0f, 40.0f);
     voice_say("slots", "spin");
 }
 
@@ -268,19 +267,12 @@ static void settle(int32_t now)
         else voice_say("slots", "pair");
         if (pay >= 100) {
             set_msg("JACKPOT +100");
-            tone_play(523.0f, 140.0f, 55.0f);
-            tone_play(659.0f, 140.0f, 55.0f);
-            tone_play(784.0f, 140.0f, 55.0f);
-            tone_play(1046.0f, 300.0f, 60.0f);
         } else if (pay >= 20) {
             char buf[24];
             snprintf(buf, sizeof(buf), "WIN +%d", pay);
             set_msg(buf);
-            tone_play(880.0f, 120.0f, 50.0f);
-            tone_play(1174.0f, 200.0f, 50.0f);
         } else {
             set_msg("PAIR +2");
-            tone_play(990.0f, 110.0f, 45.0f);
         }
     } else {
         s_state = ST_IDLE;
@@ -296,7 +288,6 @@ static void tap_action(int32_t now)
         s_credits = REFILL;
         save_bank();
         set_msg("Tap to spin");
-        tone_play(784.0f, 90.0f, 45.0f);
         voice_say("slots", "refill");
         return;
     }

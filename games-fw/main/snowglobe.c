@@ -69,7 +69,6 @@ static Flake s_flakes[FLAKES];
 static uint32_t s_rng = 987654321u;
 static int32_t s_last_ms;
 static int32_t s_stir_ms;
-static int s_chime_stage;
 static int s_stirred;
 static int s_touch_x;
 static volatile int s_shake_pending;
@@ -340,7 +339,6 @@ static void stir(float kick_x, int32_t now)
 {
     kick_flakes(kick_x);
     s_stir_ms = now;
-    s_chime_stage = 0;
     s_stirred = 1;
     if (s_hint) lv_obj_add_flag(s_hint, LV_OBJ_FLAG_HIDDEN);
 }
@@ -405,11 +403,8 @@ static void step(float dt, int32_t now)
         f->x = nx;
         f->y = ny;
     }
-    static const float NOTES[3] = {1318.0f, 1568.0f, 2093.0f};
-    if (s_chime_stage < 3 && now - s_stir_ms >= s_chime_stage * 130) {
-        tone_play(NOTES[s_chime_stage], 180.0f, 32.0f);
-        s_chime_stage++;
-    }
+    /* No stir chime since 1.4.2: the voice announces the stir,
+     * and Fabio asked for the beeps gone wherever the voice speaks. */
 }
 
 /* ---------- IMU: 125 Hz; shake detector + gravity ---------- */
@@ -631,7 +626,6 @@ void snowglobe_start(void)
     s_rng = (uint32_t)now_ms() | 1u;
     s_last_ms = now_ms();
     s_stir_ms = s_last_ms - 10000;
-    s_chime_stage = 3;
     if (!s_imu_task) {
         xTaskCreate(imu_task, "imu", 4096, NULL, 6, &s_imu_task);
     }

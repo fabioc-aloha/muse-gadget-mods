@@ -186,7 +186,6 @@ static void spawn_alien(void) {
 static float alien_size(const alien_t *a) { return 10.0f + (a->rad / (float)s_ring) * 20.0f; }
 
 static void game_over(void) {
-    tone(392.0f, 120.0f, 55.0f); tone(262.0f, 120.0f, 55.0f); tone(196.0f, 220.0f, 55.0f);
     s_state = ST_OVER;
     s_over_at = now_ms();
     int new_best = (s_score > s_best && s_score > 0);
@@ -246,7 +245,7 @@ static void update(float dt, int32_t dt_ms) {
                 b->alive = 0;
                 s_score += 10;
                 tone(520.0f, 70.0f, 50.0f);
-                if (++s_kills_wave >= 10) { s_kills_wave = 0; s_wave++; tone(660.0f, 70.0f, 50.0f); tone(990.0f, 90.0f, 50.0f); voice_say_wave(s_wave); }
+                if (++s_kills_wave >= 10) { s_kills_wave = 0; s_wave++; voice_say_wave(s_wave); }
                 break;
             }
         }

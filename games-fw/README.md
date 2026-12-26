@@ -53,6 +53,20 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.4.2: 1,308,176 bytes, SHA-256
+`c11f37f497a377e981c9ed0ebf779001eb652ae9dc8b6f9674734c8adf0bc241`,
+published as `firmware/muse-gadget-games-175c-1.4.2.bin`.
+
+Release 1.4.2 (2026-12-26): no beeps where the voice speaks,
+at Fabio's word ("remove the bips when voice is used, like in
+the snow globe"). Removed, because a voice phrase fires on the
+same event: the Snow Globe stir chime (the 3-note rise), the
+GYRE game-over jingle and wave-advance beeps, the Genius
+game-over buzz, the Slots spin beep, win jingles and refill
+beep. Kept, because they are gameplay, not announcements:
+GYRE's shot and explosion sounds, the Genius pad tones (the
+game itself), and the Slots reel-stop click.
+
 Release 1.4.1: 1,308,528 bytes, SHA-256
 `588738def6c8090bf0a686c97510b3f66967d8fac368a108357347c4824c91dd`,
 published as `firmware/muse-gadget-games-175c-1.4.1.bin`.
