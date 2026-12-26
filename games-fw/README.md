@@ -53,7 +53,7 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
-Release 1.4.1: 1,308,560 bytes, SHA-256
+Release 1.4.1: 1,308,528 bytes, SHA-256
 `588738def6c8090bf0a686c97510b3f66967d8fac368a108357347c4824c91dd`,
 published as `firmware/muse-gadget-games-175c-1.4.1.bin`.
 
