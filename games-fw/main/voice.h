@@ -43,6 +43,11 @@ esp_err_t voice_init(void);
 void voice_set_quality(int quality);
 int voice_quality(void);
 
+/* 1 while any phrase is queued, synthesizing, or playing; 0 when
+ * the voice has gone quiet. Games that must not overlap the voice
+ * (Genius's first pad flash) poll this. */
+int voice_busy(void);
+
 /* Speak a baked phrase by game/event key, e.g. voice_say("gyre", "damage"). */
 void voice_say(const char *game, const char *event);
 

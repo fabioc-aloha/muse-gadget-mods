@@ -29,8 +29,8 @@ static const int32_t vp_genius_start[17] = { 1, 35, 120, 51, 122, 32, 96, 3, 23,
 static const int32_t vp_genius_wrong_pad[20] = { 1, 120, 33, 122, 28, 31, 10, 2, 1, 88, 120, 54, 44, 3, 28, 120, 39, 17, 10, 2 };
 /* genius/new_best: "New best." */
 static const int32_t vp_genius_new_best[13] = { 1, 26, 120, 33, 122, 3, 15, 120, 61, 31, 32, 10, 2 };
-/* slots/spin: "Good luck." */
-static const int32_t vp_slots_spin[12] = { 1, 66, 120, 100, 17, 3, 24, 120, 102, 23, 10, 2 };
+/* slots/spin: "Best of luck." */
+static const int32_t vp_slots_spin[16] = { 1, 15, 120, 61, 31, 32, 3, 102, 34, 3, 24, 120, 102, 23, 10, 2 };
 /* slots/pair: "A pair pays two." */
 static const int32_t vp_slots_pair[19] = { 1, 50, 3, 28, 120, 61, 88, 3, 28, 120, 164, 38, 3, 32, 120, 33, 122, 10, 2 };
 /* slots/three_kind: "All three match." */
@@ -54,7 +54,7 @@ static const arcade_phrase ARCADE_PHRASES[] = {
   { "genius", "start", "Watch closely.", vp_genius_start, 17 },
   { "genius", "wrong_pad", "Oops. Wrong pad.", vp_genius_wrong_pad, 20 },
   { "genius", "new_best", "New best.", vp_genius_new_best, 13 },
-  { "slots", "spin", "Good luck.", vp_slots_spin, 12 },
+  { "slots", "spin", "Best of luck.", vp_slots_spin, 16 },
   { "slots", "pair", "A pair pays two.", vp_slots_pair, 19 },
   { "slots", "three_kind", "All three match.", vp_slots_three_kind, 19 },
   { "slots", "jackpot", "Jackpot.", vp_slots_jackpot, 12 },
@@ -167,4 +167,4 @@ static const arcade_fragment ARCADE_FRAGMENTS[] = {
 };
 #define ARCADE_FRAGMENT_COUNT 33
 
-/* Total baked IDs: 556 (about 556 bytes as uint8, 1112 as int16). */
+/* Total baked IDs: 560 (about 560 bytes as uint8, 1120 as int16). */

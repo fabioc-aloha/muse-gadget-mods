@@ -63,6 +63,21 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.4.4: 1,308,080 bytes, SHA-256
+`d76ed7c2116dd901e89030442b46fc7378c53b262fe6278fb58252a2ad97ebcc`,
+published as `firmware/muse-gadget-games-175c-1.4.4.bin`.
+
+Release 1.4.4 (2026-12-26): two on-board fixes from Fabio's
+1.4.3 flash. Genius start is sequenced: the start phrase now
+plays to the end before the first pad flashes (new ST_INTRO
+state polls the new voice_busy() API, 400 ms minimum wait,
+4 s failsafe); the voice was overlapping the first flash.
+Slots: "Best of luck." is now the spin wording on ALL tiers.
+In 1.4.3 it was a Nano-only variant, and a board whose saved
+Settings voice is Clear or Small kept saying "Good luck.";
+the phrases.json text itself changed, both headers rebaked,
+tiny render verified by Whisper round-trip.
+
 Release 1.4.3: 1,308,144 bytes, SHA-256
 `a1a127f2e6db655e148df7cd81b72cff6998995e27990afcd6c9b411241417f7`,
 published as `firmware/muse-gadget-games-175c-1.4.3.bin`.

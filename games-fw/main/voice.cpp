@@ -471,6 +471,14 @@ void voice_set_quality(int quality)
     xQueueSend(s_q, &r, pdMS_TO_TICKS(200));
 }
 
+int voice_busy(void)
+{
+    if (!s_q) return 0;
+    if (uxQueueMessagesWaiting(s_q) > 0) return 1;
+    if (s_idle && uxSemaphoreGetCount(s_idle) == 0) return 1;
+    return 0;
+}
+
 int voice_quality(void)
 {
     return s_quality;

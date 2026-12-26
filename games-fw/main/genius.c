@@ -46,7 +46,7 @@ static const int PAD_CENTER[4] = {225, 315, 45, 135};
 
 #define MAX_SEQ 48
 
-enum { ST_TITLE, ST_SHOW, ST_INPUT, ST_CLEAR, ST_OVER };
+enum { ST_TITLE, ST_INTRO, ST_SHOW, ST_INPUT, ST_CLEAR, ST_OVER };
 
 static lv_obj_t *s_screen;
 static lv_obj_t *s_canvas;
@@ -127,7 +127,11 @@ static void start_game(int32_t now) {
     s_len = 0;
     s_in_idx = 0;
     voice_say("genius", "start");
-    start_round(now);
+    /* 1.4.4: the phrase plays first, the sequence starts when the
+     * voice goes quiet (frame() ST_INTRO). Fabio: the voice was
+     * overlapping the first button flash. */
+    s_state = ST_INTRO;
+    s_state_t0 = now;
 }
 
 static void game_over(int32_t now) {
@@ -225,7 +229,15 @@ static void draw(int32_t now) {
 }
 
 static void frame(int32_t now_ms) {
-    if (s_state == ST_SHOW) {
+    if (s_state == ST_INTRO) {
+        /* Wait out the start phrase (any game-over phrases queued
+         * ahead of it drain first). Failsafe so a dropped phrase
+         * can never wedge the game. */
+        if ((now_ms - s_state_t0 >= 400 && !voice_busy()) ||
+            now_ms - s_state_t0 >= 4000) {
+            start_round(now_ms);
+        }
+    } else if (s_state == ST_SHOW) {
         int on_ms = show_on_ms();
         int gap_ms = on_ms / 3;
         if (s_phase_on && now_ms - s_phase_t0 >= on_ms) {
