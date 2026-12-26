@@ -53,6 +53,26 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.4.1: 1,308,560 bytes, SHA-256
+`588738def6c8090bf0a686c97510b3f66967d8fac368a108357347c4824c91dd`,
+published as `firmware/muse-gadget-games-175c-1.4.1.bin`.
+
+Release 1.4.1 (2026-12-26): boot-loop fix for 1.4.0. On the
+board, 1.4.0 died at the same LVGL draw-buffer allocation as
+1.3.2 (main.c buf1/buf2, ESP_ERR_NO_MEM), but for a new reason:
+the nano runtime's scratch statics (mel ring, iSTFT tables,
+decoder scratch, about 80 KB in snt_nano.c) landed in internal
+BSS and shrank the boot heap block from 179 KiB to 99 KiB, so
+the two 55,920-byte DMA buffers no longer fit. All 18 nano
+scratch arrays now carry EXT_RAM_BSS_ATTR and live in PSRAM
+(CONFIG_SPIRAM_ALLOW_BSS_SEG_EXTERNAL_MEMORY was already on);
+verified in the ELF: the statics sit at 0x3C14xxxx and
+snt_nano.c keeps only 12 bytes of internal BSS. The 1.4.0
+preflight missed this because it audited allocations, not
+static BSS growth; the check is now: compare the ELF's
+internal-RAM BSS per new object against the last working
+build. No behavior change beyond placement.
+
 Release 1.4.0: 1,308,528 bytes, SHA-256
 `52200cf4ea2e34d265af39613e35d15a04bc40489f6515c0f36b7ad67e731227`,
 published as `firmware/muse-gadget-games-175c-1.4.0.bin`.

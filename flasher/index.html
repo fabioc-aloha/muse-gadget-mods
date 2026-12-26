@@ -158,12 +158,14 @@ clock at 240 MHz) and adds a Settings volume slider; 1.3.1
 streams playback so phrases start speaking almost immediately
 and adds the spoken score at game over; 1.3.2 moves playback
 to its own player task so the stream never starves, and 1.3.3
-fixes the boot loop that task's memory cost introduced. The
+fixes the boot loop that task's memory cost introduced. 1.4.0
+adds the Nano voice tier, and 1.4.1 fixes the boot loop its
+scratch memory introduced. The
 current release is version
-<strong>1.4.0</strong> (semantic versioning); the project's
+<strong>1.4.1</strong> (semantic versioning); the project's
 roadmap is in the repo's <code>docs/ROADMAP.md</code>.</p>
 
-<esp-web-install-button manifest="./manifest-games.json?v=1.4.0"></esp-web-install-button>
+<esp-web-install-button manifest="./manifest-games.json?v=1.4.1"></esp-web-install-button>
 
 <h2>Reset settings to defaults</h2>
 <p>Returns every gadget setting to its default (brightness, sleep,
@@ -227,7 +229,7 @@ document.getElementById('reset-settings').addEventListener('click', async () => 
 </script>
 
 <p><small>Current releases, app images only: Standard 2026.12.2.10,
-Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.4.0.
+Freddy clips edition 2026.12.2.11, Arcade 2026.12.23.1, Games 1.4.1.
 If the gadget was ever fully erased, restore it first with the
 <a href="https://facebookincubator.github.io/muse-gadget-sdk/">official
 Muse flasher</a> and re-pair, then come back here.
