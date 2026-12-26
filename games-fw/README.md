@@ -63,6 +63,18 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.5.1: 1,325,840 bytes, SHA-256
+`829d5fcd684fe9ee80aa9cf44f77902d123933ed75f6760aaadb507ee925447e`,
+published as `firmware/muse-gadget-games-175c-1.5.1.bin`.
+
+Release 1.5.1 (2026-12-26): the set-time screen's time was
+not legible (Fabio's flash report). Two causes: show_timeset
+updated the labels before the screen was built, so they were
+blank on first open; and the time was montserrat 28. The
+update order is fixed (build, fill, load), the time is now
+montserrat 48 in a fixed-width centered label, and the date
+line is full brightness instead of grey.
+
 Release 1.5.0: 1,325,792 bytes, SHA-256
 `d0c80bd35d9e7deee5f51b5bef5cc8e02d3db6f18d31bcde4c8aebd37e5b1f83`,
 published as `firmware/muse-gadget-games-175c-1.5.0.bin`.

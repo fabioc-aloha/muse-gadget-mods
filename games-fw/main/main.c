@@ -37,7 +37,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.5.0"
+#define FW_VERSION "1.5.1"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -661,15 +661,24 @@ static lv_obj_t *timeset_screen(void)
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
     lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
 
+    /* Fixed-width, center-aligned labels: a widthless label
+     * re-anchors on every text change, and the 1.5.0 first-open
+     * order left them blank entirely (see show_timeset). The
+     * time is montserrat 48 now: 28 was hard to read at a
+     * glance, which is the whole point of this screen. */
     s_ts_time_label = lv_label_create(scr);
-    lv_obj_set_style_text_font(s_ts_time_label, &lv_font_montserrat_28, 0);
+    lv_obj_set_width(s_ts_time_label, LCD_W);
+    lv_obj_set_style_text_align(s_ts_time_label, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(s_ts_time_label, &lv_font_montserrat_48, 0);
     lv_obj_set_style_text_color(s_ts_time_label, lv_color_hex(0xD8D5CC), 0);
-    lv_obj_align(s_ts_time_label, LV_ALIGN_TOP_MID, 0, 92);
+    lv_obj_set_pos(s_ts_time_label, 0, 82);
 
     s_ts_date_label = lv_label_create(scr);
+    lv_obj_set_width(s_ts_date_label, LCD_W);
+    lv_obj_set_style_text_align(s_ts_date_label, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(s_ts_date_label, &lv_font_montserrat_20, 0);
-    lv_obj_set_style_text_color(s_ts_date_label, lv_color_hex(0x8E8CA8), 0);
-    lv_obj_align(s_ts_date_label, LV_ALIGN_TOP_MID, 0, 132);
+    lv_obj_set_style_text_color(s_ts_date_label, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_set_pos(s_ts_date_label, 0, 150);
 
     ts_button(scr, 13, 196, "H -", -3600);
     ts_button(scr, 128, 196, "H +", 3600);
@@ -705,8 +714,12 @@ static void show_timeset(void)
 {
     s_exit_armed = true;
     s_cover_ok = false;
+    /* Build first, then fill the labels, then load: in 1.5.0 the
+     * update ran before the screen existed, so the labels stayed
+     * blank on the first open. */
+    lv_obj_t *scr = timeset_screen();
     ts_labels_update();
-    lv_screen_load(timeset_screen());
+    lv_screen_load(scr);
 }
 
 static void time_event(lv_event_t *e)
