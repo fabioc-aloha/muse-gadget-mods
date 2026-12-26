@@ -63,6 +63,34 @@ cd games-fw
 idf.py -B build -DIDF_TARGET=esp32s3 build
 ```
 
+Release 1.5.0: 1,325,792 bytes, SHA-256
+`d0c80bd35d9e7deee5f51b5bef5cc8e02d3db6f18d31bcde4c8aebd37e5b1f83`,
+published as `firmware/muse-gadget-games-175c-1.5.0.bin`.
+
+Release 1.5.0 (2026-12-26): the pocket watch screen saver,
+Fabio's pick from the Muse editions. The dial is the exact
+face from features/pocket-watch-face (drawing code ported
+unchanged: caseless cream dial, Roman numerals with IIII,
+letter-spaced MUSE, weekday + day line, red second hand
+ticking once a second), in a new watchface.c. It covers the
+launcher and Snow Globe after the Settings Watch delay
+(Off / 30 sec / 1 min / 2 min / 5 min, default 30 sec), dims
+the panel to 30% of the brightness setting while up, vetoes
+screen sleep while up, and dismisses on any touch or press
+(the dismiss tap is swallowed by the canvas, so it cannot
+land on a game). Set the Watch delay longer than Screen
+sleep and sleep wins first, same as the Muse editions.
+The clock has no network or RTC to feed it in this edition:
+CMake bakes the build moment in as BUILD_EPOCH, so a fresh
+flash starts within minutes of the true time (US Eastern,
+DST rules via POSIX TZ); the time is saved to NVS every
+10 minutes and at power-off and resumes from the later of
+save and seed, and Settings gains a Time row opening a
+set-time screen (H/M/Day steppers) for corrections. New
+voice_busy-style care taken with the internal-RAM budget:
+the watch canvas buffer (434 KB) is PSRAM, allocated only
+while the watch is up.
+
 Release 1.4.5: 1,308,224 bytes, SHA-256
 `975bfba0318a07c5ad65f23be7f68e4804e0c50a268ffd1b58e7115d17bb24c6`,
 published as `firmware/muse-gadget-games-175c-1.4.5.bin`.

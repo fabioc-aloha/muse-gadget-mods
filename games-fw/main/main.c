@@ -16,6 +16,7 @@
 #include "qmi8658.h"
 #include "tone.h"
 #include "voice.h"
+#include "watchface.h"
 #include "pmu.h"
 #include "driver/gpio.h"
 #include "bsp/esp32_s3_touch_amoled_1_75c.h"
@@ -36,7 +37,7 @@
 
 static const char *TAG = "games";
 
-#define FW_VERSION "1.4.5"
+#define FW_VERSION "1.5.0"
 
 #define LCD_W BSP_LCD_H_RES
 #define LCD_H BSP_LCD_V_RES
@@ -83,6 +84,11 @@ static volatile bool s_wake_pending;
  * and Settings); cleared on the launcher itself. */
 static bool s_exit_armed;
 
+/* Screens the pocket watch may cover: the launcher and Snow
+ * Globe. Everything else (active games, Settings, the time-set
+ * screen) sets this false. */
+static bool s_cover_ok = true;
+
 /* ---------- settings (NVS namespace "launcher") ---------- */
 
 static int32_t s_idle_off_ms = 120000;
@@ -90,6 +96,7 @@ static int s_sound_on = 1;
 static int s_bright = 100;
 static int s_voice_q = VOICE_QUALITY_NANO;   /* VOICE_QUALITY_*: Nano default */
 static int s_volume = 80;
+static int32_t s_watch_idle_ms = 30000;  /* pocket watch delay; 0 = off */
 static lv_obj_t *s_settings_screen;
 
 static int nvs_u32_or(const char *ns, const char *key, int dflt)
@@ -113,6 +120,7 @@ static void settings_save(void)
         nvs_set_u32(h, "bright", (uint32_t)s_bright);
         nvs_set_u32(h, "voice_q", (uint32_t)s_voice_q);
         nvs_set_u32(h, "volume", (uint32_t)s_volume);
+        nvs_set_u32(h, "watch_ms", (uint32_t)s_watch_idle_ms);
         nvs_commit(h);
         nvs_close(h);
     }
@@ -123,6 +131,7 @@ static void settings_load(void)
     s_sound_on = nvs_u32_or("launcher", "sound", 1);
     s_idle_off_ms = nvs_u32_or("launcher", "sleep_ms", 120000);
     s_bright = nvs_u32_or("launcher", "bright", 100);
+    s_watch_idle_ms = nvs_u32_or("launcher", "watch_ms", 30000);
     /* voice_q encoding is the VOICE_QUALITY_* value itself. Saves
      * from 1.2.0-1.3.x hold 0 (Clear) or 1 (Small) and keep their
      * meaning; 2 is Nano. A missing key means no choice was ever
@@ -184,6 +193,25 @@ static void touch_read(lv_indev_t *indev, lv_indev_data_t *data)
         s_last_activity_ms = now_ms();
     } else {
         data->state = LV_INDEV_STATE_RELEASED;
+    }
+}
+
+/* Pocket watch tick (LVGL context): feed the screensaver the
+ * cover state and the idle time, and compose the brightness:
+ * while the watch is up the panel runs at 30% of the user's
+ * brightness, restored the tick it dismisses. */
+static bool s_watch_dimmed;
+static void watch_timer_cb(lv_timer_t *t)
+{
+    (void)t;
+    watchface_tick(s_cover_ok && !s_asleep,
+                   now_ms() - s_last_activity_ms, s_watch_idle_ms);
+    bool sh = watchface_shown();
+    if (sh != s_watch_dimmed) {
+        s_watch_dimmed = sh;
+        int target = sh ? s_bright * 30 / 100 : s_bright;
+        if (target < 10) target = 10;
+        bsp_display_brightness_set(target);
     }
 }
 
@@ -271,12 +299,13 @@ static void power_task(void *arg)
                 s_last_activity_ms = now;
             }
             if (now - boot_since >= 1500) {
+                watchface_clock_save();
                 pmu_power_off(); /* does not return on success */
                 boot_since = now; /* write failed: retry in 1.5 s */
             }
         } else {
             if (boot_since >= 0 && now - boot_since < 500) {
-                if (s_asleep) s_wake_pending = true; else if (!s_in_game) s_sleep_pending = true;
+                if (s_asleep) s_wake_pending = true; else if (!s_in_game && !watchface_shown()) s_sleep_pending = true;
             }
             boot_since = -1;
         }
@@ -306,7 +335,10 @@ static void power_task(void *arg)
             if (esp_lcd_touch_get_coordinates(s_touch, x, y, NULL, &count, 1) && count > 0) {
                 s_wake_pending = true;
             }
-        } else if (s_idle_off_ms > 0 && now - s_last_activity_ms >= s_idle_off_ms) {
+        } else if (s_idle_off_ms > 0 && !watchface_shown() &&
+                   now - s_last_activity_ms >= s_idle_off_ms) {
+            /* While the watch is up, sleep is vetoed (it is a
+             * screen saver; the Muse editions behave the same). */
             s_sleep_pending = true;
         }
         vTaskDelay(pdMS_TO_TICKS(20));
@@ -480,6 +512,7 @@ static void show_launcher(void)
     games_set_primary_cb(NULL);
     s_in_game = false;
     s_exit_armed = false;
+    s_cover_ok = true;
     launcher_build_page();
     lv_screen_load(launcher_screen());
 }
@@ -489,6 +522,7 @@ static void show_snowglobe(void)
     lv_screen_load(snowglobe_screen());
     snowglobe_start();
     s_stop_current = snowglobe_stop;
+    s_cover_ok = true;
     s_in_game = true;
     s_exit_armed = true;
 }
@@ -498,6 +532,7 @@ static void show_gyre(void)
     lv_screen_load(gyre_screen());
     gyre_start();
     s_stop_current = gyre_stop;
+    s_cover_ok = false;
     s_in_game = true;
     s_exit_armed = true;
 }
@@ -507,6 +542,7 @@ static void show_genius(void)
     lv_screen_load(genius_screen());
     genius_start();
     s_stop_current = genius_stop;
+    s_cover_ok = false;
     s_in_game = true;
     s_exit_armed = true;
 }
@@ -516,6 +552,7 @@ static void show_slots(void)
     lv_screen_load(slots_screen());
     slots_start();
     s_stop_current = slots_stop;
+    s_cover_ok = false;
     s_in_game = true;
     s_exit_armed = true;
 }
@@ -525,6 +562,157 @@ static void show_slots(void)
 static lv_obj_t *s_set_sleep_label;
 static lv_obj_t *s_set_reset_label;
 static lv_obj_t *s_set_voice_label;
+static lv_obj_t *s_set_watch_label;
+static lv_obj_t *s_set_time_label;
+static lv_obj_t *settings_screen(void);
+static lv_obj_t *s_timeset_screen;
+static lv_obj_t *s_ts_time_label;
+static lv_obj_t *s_ts_date_label;
+
+static const int32_t WATCH_STEPS[] = {0, 30000, 60000, 120000, 300000};
+static const char *WATCH_LABELS[] = {"Off", "30 sec", "1 min", "2 min", "5 min"};
+#define WATCH_COUNT ((int)(sizeof(WATCH_STEPS) / sizeof(WATCH_STEPS[0])))
+
+static void watch_label_update(void)
+{
+    const char *txt = "30 sec";
+    for (int i = 0; i < WATCH_COUNT; i++)
+        if (WATCH_STEPS[i] == s_watch_idle_ms) txt = WATCH_LABELS[i];
+    if (s_set_watch_label) lv_label_set_text(s_set_watch_label, txt);
+}
+
+static void watch_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
+    int cur = 1;
+    for (int i = 0; i < WATCH_COUNT; i++)
+        if (WATCH_STEPS[i] == s_watch_idle_ms) cur = i;
+    s_watch_idle_ms = WATCH_STEPS[(cur + 1) % WATCH_COUNT];
+    watch_label_update();
+    settings_save();
+}
+
+static void time_label_update(void)
+{
+    if (!s_set_time_label) return;
+    struct tm tm;
+    watchface_clock_tm(&tm);
+    lv_label_set_text_fmt(s_set_time_label, "%02d:%02d", tm.tm_hour, tm.tm_min);
+}
+
+static void ts_labels_update(void)
+{
+    struct tm tm;
+    watchface_clock_tm(&tm);
+    if (s_ts_time_label)
+        lv_label_set_text_fmt(s_ts_time_label, "%02d:%02d", tm.tm_hour, tm.tm_min);
+    if (s_ts_date_label) {
+        char buf[32];
+        strftime(buf, sizeof(buf), "%a, %b %d %Y", &tm);
+        lv_label_set_text(s_ts_date_label, buf);
+    }
+}
+
+static void ts_step_event(lv_event_t *e)
+{
+    lv_event_code_t code = lv_event_get_code(e);
+    if (code != LV_EVENT_CLICKED && code != LV_EVENT_LONG_PRESSED_REPEAT) return;
+    watchface_clock_add((int32_t)(intptr_t)lv_event_get_user_data(e));
+    ts_labels_update();
+    time_label_update();
+}
+
+static void ts_back_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED) {
+        s_exit_armed = true;
+        s_cover_ok = false;
+        lv_screen_load(settings_screen());
+    }
+}
+
+static lv_obj_t *ts_button(lv_obj_t *scr, int x, int y, const char *text, int32_t delta)
+{
+    lv_obj_t *b = lv_button_create(scr);
+    lv_obj_set_pos(b, x, y);
+    lv_obj_set_size(b, 96, 46);
+    lv_obj_set_style_bg_color(b, lv_color_hex(0x23232B), 0);
+    lv_obj_set_style_radius(b, 12, 0);
+    lv_obj_add_event_cb(b, ts_step_event, LV_EVENT_ALL, (void *)(intptr_t)delta);
+    lv_obj_t *l = lv_label_create(b);
+    lv_label_set_text(l, text);
+    lv_obj_set_style_text_font(l, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(l, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_center(l);
+    return b;
+}
+
+static lv_obj_t *timeset_screen(void)
+{
+    if (s_timeset_screen) return s_timeset_screen;
+    lv_obj_t *scr = lv_obj_create(NULL);
+    s_timeset_screen = scr;
+    lv_obj_set_style_bg_color(scr, lv_color_hex(0x121214), 0);
+    lv_obj_remove_flag(scr, LV_OBJ_FLAG_SCROLLABLE);
+
+    lv_obj_t *title = lv_label_create(scr);
+    lv_label_set_text(title, "Set time and date");
+    lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
+
+    s_ts_time_label = lv_label_create(scr);
+    lv_obj_set_style_text_font(s_ts_time_label, &lv_font_montserrat_28, 0);
+    lv_obj_set_style_text_color(s_ts_time_label, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_align(s_ts_time_label, LV_ALIGN_TOP_MID, 0, 92);
+
+    s_ts_date_label = lv_label_create(scr);
+    lv_obj_set_style_text_font(s_ts_date_label, &lv_font_montserrat_20, 0);
+    lv_obj_set_style_text_color(s_ts_date_label, lv_color_hex(0x8E8CA8), 0);
+    lv_obj_align(s_ts_date_label, LV_ALIGN_TOP_MID, 0, 132);
+
+    ts_button(scr, 13, 196, "H -", -3600);
+    ts_button(scr, 128, 196, "H +", 3600);
+    ts_button(scr, 243, 196, "M -", -60);
+    ts_button(scr, 358, 196, "M +", 60);
+    ts_button(scr, 128, 262, "Day -", -86400);
+    ts_button(scr, 243, 262, "Day +", 86400);
+
+    lv_obj_t *hint = lv_label_create(scr);
+    lv_label_set_text(hint, "The watch face shows this time. It is set\n"
+                            "at flashing and kept while powered.");
+    lv_obj_set_width(hint, 380);
+    lv_obj_set_pos(hint, (LCD_W - 380) / 2, 330);
+    lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
+    lv_obj_set_style_text_font(hint, &lv_font_montserrat_14, 0);
+    lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
+
+    lv_obj_t *back = lv_button_create(scr);
+    lv_obj_set_size(back, 130, 34);
+    lv_obj_align(back, LV_ALIGN_BOTTOM_MID, 0, -18);
+    lv_obj_set_style_bg_color(back, lv_color_hex(0x23232B), 0);
+    lv_obj_set_style_radius(back, 17, 0);
+    lv_obj_add_event_cb(back, ts_back_event, LV_EVENT_CLICKED, NULL);
+    lv_obj_t *bl = lv_label_create(back);
+    lv_label_set_text(bl, "Back");
+    lv_obj_set_style_text_font(bl, &lv_font_montserrat_16, 0);
+    lv_obj_set_style_text_color(bl, lv_color_hex(0xD8D5CC), 0);
+    lv_obj_center(bl);
+    return scr;
+}
+
+static void show_timeset(void)
+{
+    s_exit_armed = true;
+    s_cover_ok = false;
+    ts_labels_update();
+    lv_screen_load(timeset_screen());
+}
+
+static void time_event(lv_event_t *e)
+{
+    if (lv_event_get_code(e) == LV_EVENT_CLICKED) show_timeset();
+}
 static int32_t s_reset_armed_until;
 
 static void voice_label_update(void)
@@ -661,51 +849,61 @@ static lv_obj_t *settings_screen(void)
     lv_label_set_text(title, "Settings");
     lv_obj_set_style_text_font(title, &lv_font_montserrat_28, 0);
     lv_obj_set_style_text_color(title, lv_color_hex(0xD8D5CC), 0);
-    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 44);
+    lv_obj_align(title, LV_ALIGN_TOP_MID, 0, 40);
 
-    settings_label(scr, 96, "Sound");
+    settings_label(scr, 84, "Sound");
     lv_obj_t *sw = lv_switch_create(scr);
-    lv_obj_set_pos(sw, 322, 92);
+    lv_obj_set_pos(sw, 322, 80);
     if (s_sound_on) lv_obj_add_state(sw, LV_STATE_CHECKED);
     lv_obj_add_event_cb(sw, sound_event, LV_EVENT_VALUE_CHANGED, NULL);
 
-    settings_label(scr, 142, "Screen sleep");
-    lv_obj_t *sb = settings_button(scr, 142, &s_set_sleep_label);
+    settings_label(scr, 120, "Screen sleep");
+    lv_obj_t *sb = settings_button(scr, 120, &s_set_sleep_label);
     lv_obj_add_event_cb(sb, sleep_event, LV_EVENT_CLICKED, NULL);
     sleep_label_update();
 
-    settings_label(scr, 188, "Brightness");
+    settings_label(scr, 156, "Brightness");
     lv_obj_t *sl = lv_slider_create(scr);
-    lv_obj_set_pos(sl, 216, 196);
+    lv_obj_set_pos(sl, 216, 164);
     lv_obj_set_size(sl, 186, 12);
     lv_slider_set_range(sl, 25, 100);
     lv_slider_set_value(sl, s_bright, LV_ANIM_OFF);
     lv_obj_add_event_cb(sl, bright_event, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(sl, bright_event, LV_EVENT_RELEASED, NULL);
 
-    settings_label(scr, 234, "Voice");
-    lv_obj_t *vb = settings_button(scr, 234, &s_set_voice_label);
+    settings_label(scr, 192, "Voice");
+    lv_obj_t *vb = settings_button(scr, 192, &s_set_voice_label);
     lv_obj_add_event_cb(vb, voice_event, LV_EVENT_CLICKED, NULL);
     voice_label_update();
 
-    settings_label(scr, 280, "Volume");
+    settings_label(scr, 228, "Volume");
     lv_obj_t *vl = lv_slider_create(scr);
-    lv_obj_set_pos(vl, 216, 288);
+    lv_obj_set_pos(vl, 216, 236);
     lv_obj_set_size(vl, 186, 12);
     lv_slider_set_range(vl, 0, 100);
     lv_slider_set_value(vl, s_volume, LV_ANIM_OFF);
     lv_obj_add_event_cb(vl, volume_event, LV_EVENT_VALUE_CHANGED, NULL);
     lv_obj_add_event_cb(vl, volume_event, LV_EVENT_RELEASED, NULL);
 
-    settings_label(scr, 326, "Scores");
-    lv_obj_t *rb = settings_button(scr, 326, &s_set_reset_label);
+    settings_label(scr, 264, "Watch");
+    lv_obj_t *wb = settings_button(scr, 264, &s_set_watch_label);
+    lv_obj_add_event_cb(wb, watch_event, LV_EVENT_CLICKED, NULL);
+    watch_label_update();
+
+    settings_label(scr, 300, "Time");
+    lv_obj_t *tb = settings_button(scr, 300, &s_set_time_label);
+    lv_obj_add_event_cb(tb, time_event, LV_EVENT_CLICKED, NULL);
+    time_label_update();
+
+    settings_label(scr, 336, "Scores");
+    lv_obj_t *rb = settings_button(scr, 336, &s_set_reset_label);
     lv_label_set_text(s_set_reset_label, "Reset");
     lv_obj_add_event_cb(rb, reset_event, LV_EVENT_CLICKED, NULL);
 
     lv_obj_t *hint = lv_label_create(scr);
     lv_label_set_text(hint, "In a game, hold the top button to come back.");
     lv_obj_set_width(hint, 360);
-    lv_obj_set_pos(hint, (LCD_W - 360) / 2, 366);
+    lv_obj_set_pos(hint, (LCD_W - 360) / 2, 370);
     lv_obj_set_style_text_align(hint, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(hint, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(hint, lv_color_hex(0x8E8CA8), 0);
@@ -713,7 +911,7 @@ static lv_obj_t *settings_screen(void)
     lv_obj_t *ver = lv_label_create(scr);
     lv_label_set_text(ver, "Games " FW_VERSION);
     lv_obj_set_width(ver, 300);
-    lv_obj_set_pos(ver, (LCD_W - 300) / 2, 392);
+    lv_obj_set_pos(ver, (LCD_W - 300) / 2, 394);
     lv_obj_set_style_text_align(ver, LV_TEXT_ALIGN_CENTER, 0);
     lv_obj_set_style_text_font(ver, &lv_font_montserrat_14, 0);
     lv_obj_set_style_text_color(ver, lv_color_hex(0x8E8CA8), 0);
@@ -735,6 +933,8 @@ static lv_obj_t *settings_screen(void)
 static void show_settings(void)
 {
     s_exit_armed = true;
+    s_cover_ok = false;
+    time_label_update();
     lv_screen_load(settings_screen());
 }
 
@@ -751,6 +951,7 @@ void app_main(void)
     ESP_ERROR_CHECK(err);
 
     settings_load();
+    watchface_init();
 
     ESP_ERROR_CHECK(bsp_i2c_init());
     err = qmi8658_init(bsp_i2c_get_handle());
@@ -829,6 +1030,7 @@ void app_main(void)
     genius_set_exit_cb(show_launcher);
     slots_set_exit_cb(show_launcher);
     lv_screen_load(launcher_screen());
+    lv_timer_create(watch_timer_cb, 500, NULL);
     voice_say("arcade", "welcome");
     s_last_activity_ms = now_ms();
     xTaskCreate(lvgl_task, "lvgl", 8192, NULL, 5, NULL);
