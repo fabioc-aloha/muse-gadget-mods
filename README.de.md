@@ -1,4 +1,4 @@
-![Muse Gadget Mods Banner: Freddy, der Muse benannt nach Fabios Hund, neben dem Projekttitel](assets/banner-freddy-with-gadget.png)
+![Muse Gadget Mods Banner: Freddy, der Muse benannt nach Fabios Hund, neben dem Projekttitel](assets/banner-freddy-gadget-scene.png)
 
 # Muse Gadget Mods
 
