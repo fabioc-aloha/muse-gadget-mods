@@ -1,4 +1,4 @@
-![Muse Gadget Mods のバナー: プロジェクトのタイトルのそばにいる、Fabio の犬にちなんで名付けられた Muse、Freddy](assets/banner-freddy-with-gadget.png)
+![Muse Gadget Mods のバナー: プロジェクトのタイトルのそばにいる、Fabio の犬にちなんで名付けられた Muse、Freddy](assets/banner-freddy-gadget-scene.png)
 
 # Muse Gadget Mods
 
