@@ -1,6 +1,8 @@
-![Muse Gadget Mods banner — Freddy the dog peeking over a brass pocket watch face](assets/banner-muse-gadget-mods.svg)
+![Muse Gadget Mods banner: Freddy, the Muse named after Fabio's dog, beside the project title](assets/banner-muse-gadget-mods.png)
 
 # Muse Gadget Mods
+
+**Read in other languages:** English (this file) · [Español](README.es.md) · [Português](README.pt.md) · [Deutsch](README.de.md) · [Français](README.fr.md) · [Italiano](README.it.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [العربية](README.ar.md) · [हिन्दी](README.hi.md) · [繁體中文](README.zh-TW.md)
 
 Custom firmware work for Fabio's DIY Muse gadget: a Waveshare
 ESP32-S3-Touch-AMOLED-1.75C board running Meta's open-source
@@ -37,7 +39,7 @@ Current releases: Standard **2026.12.2.10**, Freddy
 clips edition **2026.12.2.11** (both add the settings-only reset,
 below), the Arcade edition **2026.12.23.1** (2026-12-23: adds the
 accelerometer capability for apps, feature 004, so the Snow Globe
-cartridge can feel shakes and tilts — see
+cartridge can feel shakes and tilts. See
 `docs/BUILD-REPORT-ARCADE.md`), and the Games edition
 **1.5.1** (2026-12-26: a dedicated games firmware with no
 Muse stack at all: four native games, a Settings page, an
@@ -152,7 +154,7 @@ Pages from processing the site).
   ![Pocket watch idle face in the SDK simulator](assets/screenshot-pocket-watch.png)
 
 - **Freddy, animated pixel avatar** (experiment, 2026-12-02): the
-  procedural renderer redrawn as Fabio's dog — tan fur, black cap,
+  procedural renderer redrawn as Fabio's dog: tan fur, black cap,
   cream muzzle, red bandana, white earbuds, wagging tail. The
   owner's verdict: it reads as a Muse avatar in dog colors, not
   as a dog, so it is **not** the face of any current build; the
@@ -195,6 +197,38 @@ Pages from processing the site).
 - `games-fw/` the dedicated native games firmware (Freddy's Arcade)
 
 Upstream SDK: https://github.com/facebookincubator/muse-gadget-sdk
+
+## Credits
+
+- Built on Meta's open-source
+  [Muse Gadget SDK](https://github.com/facebookincubator/muse-gadget-sdk)
+  (Apache-2.0). The Muse editions here are feature patches
+  against its sources; see the NOTICE file for the full
+  attribution.
+- The games firmware's on-device voice uses
+  [sanoTTS](https://github.com/ampixa/sano) by Ampixa, and its
+  display runs on the LVGL component (MIT).
+
+**Contributors are credited, always.** If you contribute a
+feature, a fix, a translation, or a field report, your name or
+GitHub handle goes in this section and in the release notes
+for the version that ships your work. Credit is not a favor
+here; it is part of the deal.
+
+## Related projects
+
+From the same house:
+
+- [The Muse Directory](https://fabioc-aloha.github.io/muse-directory/):
+  a website directory of Muse projects, this one included.
+- [Muse Toolbox](https://github.com/fabioc-aloha/muse-toolbox):
+  maintenance rituals, connectors, and skills for Muse owners.
+- [Freddy Method DJ](https://github.com/fabioc-aloha/freddy-method-dj):
+  journey playlists on Spotify, YouTube, and Apple Music.
+- [Alex ACT ONE for Muse](https://github.com/fabioc-aloha/Alex_ACT_ONE_Muse):
+  61 critical thinking skills.
+- [YouTube MCP Tools](https://github.com/fabioc-aloha/youtube-mcp-tools):
+  an MCP server for evidence-first YouTube research.
 
 *Keywords: ESP32-S3 firmware, ESP-IDF, Waveshare Touch AMOLED,
 Muse Gadget, Muse Gadget SDK, Meta Muse, Muse Gadget mods,
