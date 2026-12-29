@@ -1,0 +1,31 @@
+Muse Gadget Mods
+Copyright 2026 Fabio Correa
+
+This project is licensed under the Apache License, Version 2.0
+(see the LICENSE file). It builds on, adapts, and redistributes
+work from the following projects, whose copyright and license
+notices are retained in the files concerned:
+
+Muse Gadget SDK
+  Copyright Meta Platforms, Inc. and affiliates.
+  Licensed under the Apache License, Version 2.0.
+  https://github.com/facebookincubator/muse-gadget-sdk
+  The Muse editions in this repository are feature patches
+  against SDK sources; the games firmware reuses the SDK's
+  partition table, its managed LVGL component, and its shared
+  gesture detector (imu_events.c, Apache header intact).
+
+sanoTTS
+  The on-device voice in the games firmware (voice tiers Clear,
+  Small, and Nano) uses the sanoTTS tiny runtime by Ampixa,
+  included under its own terms; see the games firmware docs.
+  https://github.com/ampixa/sano
+
+LVGL
+  The managed LVGL component used at build time by the games
+  firmware is the LVGL project, MIT licensed.
+  https://lvgl.io
+
+"Muse" and the Muse Gadget SDK are Meta projects. This
+repository is a personal, unofficial project, not affiliated
+with or endorsed by Meta.
